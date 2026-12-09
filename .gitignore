@@ -1,0 +1,11 @@
+.venv/
+.venv-*/
+**/.venv/
+**/.venv-*/
+**/.ipynb_checkpoints/
+**/cv_showcase_outputs/
+*.pt
+.env
+.env.*
+__pycache__/
+*.py[cod]
