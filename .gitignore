@@ -5,6 +5,7 @@
 **/.ipynb_checkpoints/
 **/cv_showcase_outputs/
 *.pt
+*.pt.*.part
 .env
 .env.*
 __pycache__/
