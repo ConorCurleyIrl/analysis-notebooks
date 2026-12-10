@@ -1,0 +1,8 @@
+# Python 3.12+ (scikit-learn 1.10 requires it)
+scikit-learn==1.10.0
+streamlit>=1.68
+plotly>=6
+pandas>=2.2
+pyarrow>=15
+duckdb>=1.1
+certifi

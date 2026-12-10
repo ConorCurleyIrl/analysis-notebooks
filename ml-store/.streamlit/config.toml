@@ -1,0 +1,21 @@
+# PathSense look: sage field, cream cards, olive ink, one traffic-cone orange accent.
+[theme]
+base = "light"
+primaryColor = "#c73f00"
+backgroundColor = "#edf5e9"
+secondaryBackgroundColor = "#f2f2e2"
+textColor = "#2f3527"
+linkColor = "#c73f00"
+borderColor = "#3a4030"
+dataframeBorderColor = "#e2e4cc"
+dataframeHeaderBackgroundColor = "#f2f2e2"
+codeBackgroundColor = "#f2f2e2"
+codeTextColor = "#2f3527"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, system-ui, sans-serif"
+baseRadius = "9px"
+buttonRadius = "9px"
+showWidgetBorder = true
+chartCategoricalColors = ["#3a7bd5", "#9a5cd6", "#3fb44f", "#f08a2c", "#2fb8c8", "#a8642c", "#e8483c"]
+
+[browser]
+gatherUsageStats = false
