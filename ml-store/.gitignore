@@ -1,6 +1,12 @@
 .venv/
 data/raw/
-data/cache/
+# Trained models are committed so a cold start on Streamlit Community Cloud loads them instead of retraining.
+# They are tied to the pinned scikit-learn version; anything else in the cache stays local.
+data/cache/*
+!data/cache/*.joblib
+!data/cache/value_at_stake.json
+# left over from the old four-week forecast; the app now uses fy-plan
+data/cache/forecasting-sklearn-*.joblib
 .claude/
 __pycache__/
 *.pyc

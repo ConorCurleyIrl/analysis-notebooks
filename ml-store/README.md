@@ -119,7 +119,24 @@ python app.py           # starts Streamlit from this folder, with the PathSense 
 trains its models once, including its hyperparameter search and learning curve, and saves them to
 `data/cache` with joblib: about two minutes for Trips and Incrementality (placebo tests), a minute or so
 for Forecasting, Lifetime value and Pricing, seconds for Upsell. After that every tab opens in seconds and every control re-scores in well under a
-second. Both folders are git-ignored; **Under the hood** lists what is cached.
+second. `data/raw` is git-ignored. The trained models in `data/cache` are committed, so a fresh deployment
+loads them instead of retraining; they match the pinned versions in `requirements.txt`, and if one fails to
+load the app retrains it. **Under the hood** lists what is cached.
+
+## Files
+
+- `app.py`: the Streamlit app (layout, charts, models).
+- `content.py`: every case brief, assumption, lever, pattern and declined idea, as plain Python data with no
+  Streamlit, so other tools (such as a static site's export script) read the same source.
+- `make_synthetic_data.py`: rebuilds the synthetic datasets.
+
+## Links into the app
+
+Any view can be opened directly, and the address bar follows what is on screen:
+
+- `?page=start`, `?page=levers`, `?page=patterns`, `?page=cases`, `?page=hood`
+- `?case=upsell`, `lifetime-value`, `pricing`, `incrementality`, `forecasting` or `trips`, with
+  `&view=executive` or `&view=practitioner`
 
 ## Data sources and licences
 
