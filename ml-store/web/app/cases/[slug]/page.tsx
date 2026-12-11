@@ -1,3 +1,9 @@
+import Forecasting from "@/components/act/Forecasting";
+import Incrementality from "@/components/act/Incrementality";
+import LifetimeValue from "@/components/act/LifetimeValue";
+import Pricing from "@/components/act/Pricing";
+import Trips from "@/components/act/Trips";
+import Upsell from "@/components/act/Upsell";
 import Tabs from "@/components/Tabs";
 import { Card, Finding, G, Rows } from "@/components/ui";
 import { type CaseData, getCase, LAB_URL, labLink, money, payback, site } from "@/lib/data";
@@ -75,8 +81,15 @@ function Measure({ b }: { b: Record<string, string> }) {
   );
 }
 
+// The Act step of each case, picked by the kind the export writes
+const ACTS: Record<string, React.ComponentType<{ a: never }>> = {
+  upsell: Upsell, "lifetime-value": LifetimeValue, pricing: Pricing,
+  incrementality: Incrementality, forecasting: Forecasting, trips: Trips,
+};
+
 function Act({ c }: { c: CaseData }) {
-  return <div className="placeholder">The interactive decision for {c.name} goes here.</div>;
+  const A = ACTS[(c.act as { kind: string }).kind];
+  return <A a={c.act as never} />;
 }
 
 export default async function CasePage({ params }: { params: Promise<{ slug: string }> }) {

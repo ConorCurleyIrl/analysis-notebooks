@@ -8,7 +8,7 @@ const byName = Object.fromEntries(site.cases.map((c) => [c.name, c]));
 
 function Pattern({ p }: { p: (typeof site.patterns)[number] }) {
   return (
-    <div className="grid" style={{ gridTemplateColumns: "3fr 2fr" }}>
+    <div className="grid split">
       <Card title={p.name} caption={p.question}>
         <Rows items={[["Decision", p.decision], ["Measured by", p.measured_by], ["Classic trap", p.trap], ["scikit-learn", p.sklearn]]} />
       </Card>

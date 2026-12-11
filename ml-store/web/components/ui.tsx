@@ -1,6 +1,6 @@
 // Small building blocks shared by every page. All render at build time.
 import Link from "next/link";
-import { gloss } from "@/lib/data";
+import { gloss } from "@/lib/format";
 
 /** Text with glossary hovers. */
 export const G = ({ text }: { text: string }) => <span dangerouslySetInnerHTML={{ __html: gloss(text) }} />;

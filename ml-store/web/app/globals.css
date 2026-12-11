@@ -76,7 +76,8 @@ code { color: var(--ink); font-size: 12.5px; }
 
 /* cards */
 .grid { display: grid; gap: 1rem; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); margin-bottom: 1rem; }
-@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .mainnav { flex-wrap: wrap; } }
+.grid.split { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+@media (max-width: 800px) { .grid, .grid.split { grid-template-columns: 1fr; } .mainnav { flex-wrap: wrap; } }
 .card { background: var(--cream); border: 2px solid var(--outline); border-radius: 12px; box-shadow: 4px 4px 0 var(--shadow);
   padding: 1rem 1.1rem; }
 .card-title { font-size: 15px; font-weight: 650; margin-bottom: .1rem; }
@@ -137,5 +138,20 @@ details summary { cursor: pointer; font-weight: 600; margin-top: .8rem; }
 .dot.on { background: var(--cone); }
 .lever.top .card-title { color: var(--accent); }
 
-.placeholder { border: 2px dashed var(--shadow); border-radius: 10px; padding: 1.2rem; color: var(--moss); font-size: 14px; }
 .footer { margin-top: 2rem; font-size: 13px; color: var(--grey); }
+
+/* Act steps */
+.act > * + * { margin-top: 1rem; }
+.kpis.kpis4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .kpis.kpis4 { grid-template-columns: 1fr 1fr; } }
+.controls { display: grid; gap: 1rem 2rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.slider { display: block; font-size: 13.5px; font-weight: 600; }
+.slider-row { display: flex; align-items: center; gap: .8rem; margin-top: .3rem; }
+.slider input { flex: 1; accent-color: var(--accent); }
+.valbox { min-width: 4.2rem; border: 2px solid var(--outline); border-radius: 9px; text-align: center; font-size: 1.1rem;
+  font-family: var(--pixel); font-weight: 600; padding: .15rem .3rem; background: var(--paper); }
+.caption { font-size: 12.8px; color: var(--grey); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.tablebox { max-height: 360px; overflow-y: auto; }
+.ptable td.num, .ptable th.num { text-align: right; white-space: nowrap; }
+.preset-args { font-size: 13px; color: var(--moss); margin: -.3rem 0 0 .2rem; }

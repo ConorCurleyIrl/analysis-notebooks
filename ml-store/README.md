@@ -149,7 +149,11 @@ npm run build      # writes the static site to web/out
 
 - `lib/data.ts`: reads `data/`, and formats money and glossary hovers the same way as the app.
 - `app/`: one file per page: `page.tsx` (start), `levers/`, `patterns/`, `cases/[slug]/` (one page per case).
-- `components/`: shared pieces. `Tabs.tsx` and `Nav.tsx` are the only code that runs in the browser.
+- `components/`: shared pieces. `Tabs.tsx` and `Nav.tsx` switch views in the browser.
+- `components/act/`: the Act step of each case, with Recharts charts. Upsell and Incrementality recompute in the
+  browser (their profit formulas are a few lines, ported from `app.py`), so their sliders are live. Pricing reads
+  one of 19 precomputed guardrail plans, Forecasting offers six precomputed scenarios, and Lifetime value and Trips
+  are fixed. Anything that needs a trained model stays in the practitioner lab.
 
 On Vercel, set the root directory to `ml-store/web` and `NEXT_PUBLIC_LAB_URL` to this app's address. The
 "See the full build" links stay hidden until it is set.
