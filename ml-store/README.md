@@ -1,27 +1,56 @@
-# ML Store: applied machine learning with scikit-learn
+# The Value Case: machine learning that moves business measures
 
 **Conor Curley · Head of Data & Analytics** · [LinkedIn](https://www.linkedin.com/in/ccurleyds)
 
-Four problems I have worked on as a data leader, each rebuilt end to end in one Streamlit file with
-scikit-learn 1.10. Every use case follows the same eight steps a real project does: **Data → Explore →
-Features → Model → Evaluate → Predict → Act → Deploy**. Every model has a baseline to beat, is validated the
-way it would be used, re-scores live as you move the controls, and ends with what it takes to ship it.
+**Models are cheap. Valuable decisions aren't.** scikit-learn makes a good model an afternoon's work. Getting
+value from it means solving two problems, in order:
 
-![ML Store, Start here](docs/ml-store.jpg)
+1. **Aligning to value levers.** Every business has a handful of levers (win, keep and grow customers, price,
+   and the costs of serving, operating, marketing and risk), and they weigh differently by industry. Choose
+   the few problems where a better decision moves one of them, with an owner, a baseline and a way to prove it.
+2. **Improving the levers with data and ML.** Most valuable ML falls into a few patterns, each with its own
+   question, decision and trap. Six common ones are worked end to end here with scikit-learn 1.10.
 
-## The use cases
+![The Value Case, Start here](docs/value-case.jpg)
 
-| Tab | Question | Data | scikit-learn highlights | From practice |
-|---|---|---|---|---|
-| **Forecasting** | Forecast TravelBooker's bookings four weeks ahead, with a range | Synthetic, 4 years of daily bookings at a fictional online travel agent | Ratio-to-level target, `HistGradientBoostingRegressor(loss="poisson")`, `RidgeCV` on periodic `SplineTransformer`, `TimeSeriesSplit` backtests, quantile band with split-conformal calibration, roster to P90 | Redesigned a 12-month booking forecast adopted for FY27 budget planning (2% MAPE) |
-| **Trips** | Quote a New York taxi ride time before pickup | Real: NYC TLC yellow taxi, Jan/Feb 2025 | `TargetEncoder` on zone pairs, quantile boosting, train on January and test on February | |
-| **Lifetime value** | Know what each health-fund member is worth, and who is about to leave | Synthetic, 60,000 members | Lapse and three-year value models on raw categories, quantile range, `permutation_importance`, a value-risk grid | Customer 360 with value metrics for 4M customers; CLTV models across 1M+ customers |
-| **Upsell** | Call the shippers a sales call will actually change | Synthetic, 50,000 accounts and a randomised campaign | Uplift modelling with a T-learner (`clone`), uplift curves and campaign profit against the usual response list | Upsell and churn propensity models with a 20–30% campaign sales lift |
+## How it reads
 
-A **Start here** tab gives the overview and a map of which scikit-learn tools each case uses. A **Versions**
-tab lists the environment, the data sources and the cached models.
+- **Start here:** the two problems and the six cases, each with its lever, value and owner.
+- **1 · Value levers:** the lever tree (profit = win + keep + grow + price − serve − operate − market − risk),
+  weighted for travel, health insurance, logistics, grocery or ride-hailing; six questions to ask before any
+  data is pulled; built and declined ideas by value and effort; and six common traps.
+- **2 · ML patterns:** eight patterns against eight levers, each with the decision it supports, how it is
+  measured, its classic trap and the scikit-learn behind it, linked to the worked cases.
+- **Cases:** six cases. Each opens with a **Value at stake** strip (value a year, measure, baseline, payback,
+  owner) and a view switch: **Executive** (Frame → Act → Measure) or **Practitioner** (Frame, the eight build
+  steps below, then Measure). Every step opens with a **Key finding**; terms such as uplift, hold-out and P90
+  have hover definitions.
+- **Under the hood:** the scikit-learn toolkit by case, a glossary, how the app runs, the environment and data
+  sources.
 
-## The eight steps
+## The cases
+
+| Case | Question | Lever | ML pattern | Value at stake a year | Owner |
+|---|---|---|---|---|---|
+| **Upsell** | Which business customers will sign only if we call them? | Grow value per customer | Who to treat (uplift) | A$247k over the usual propensity list | Head of Business Sales |
+| **Lifetime value** | Know what each health-fund member is worth, and who is about to leave | Keep customers | Score and rank | A$517k over an untargeted retention offer | Chief Customer Officer |
+| **Pricing** | How much can we change a price before shoppers walk? | Price and margin | What a lever is worth (double ML) | A$3.7m from one regular-price review, against cost-plus pricing | Chief Commercial Officer |
+| **Incrementality** | How many bookings does brand-keyword search really add? | Marketing efficiency | Prove it worked (geo test, synthetic control) | A$1.4m a year from cutting brand search to defensive cover | Chief Marketing Officer |
+| **Forecasting** | What will our flight bookings and margin be next financial year, and what drives them? | Plan and operate | Plan ahead (driver-based forecast) | A$767k more contribution from the same marketing budget; the bigger value is the plan others build on | CFO and CMO |
+| **Trips** | Promise New York riders a trip time they can trust | Plan and operate | A number with a range (quantiles) | US$3.5m in fewer badly late rides than a lookup-table quote | Head of Rider Product |
+
+Trips uses real NYC TLC taxi records; the other five use synthetic data generated in this repo, with the true
+effects known so every estimate can be checked. Values use illustrative cost assumptions that each case shows,
+so they can be challenged.
+
+**Frame** is the brief agreed before any data is pulled: the decision, its owner, the measure, the baseline,
+and the judgment calls (why this problem, what was said no to, what a non-ML answer would be, why not an LLM,
+the risks). **Measure** is how the value is proven after launch: the hold-out or A/B design (with the sample
+size it needs), the benefit KPI, the leading signal, model health, the review cadence and the point at which
+the model is switched off. For the health fund it adds the governance a regulated insurer needs: what the
+scores may and may not be used for under community rating, and a fairness check by age band.
+
+## The build steps (Practitioner view)
 
 1. **Data:** what is known, when, and what the outcome is.
 2. **Explore:** the patterns a model should find, before any model. Aggregated by DuckDB straight from parquet.
@@ -35,7 +64,7 @@ tab lists the environment, the data sources and the cached models.
    period, next-month tests, `calibration_curve` and Brier score, `mean_pinball_loss`, conformal coverage,
    residuals by weekday, uplift by decile against the truth.
 6. **Predict:** describe a case and re-score live.
-7. **Act:** turn scores into a decision: a roster, a quoting rule, a retention list, a call list.
+7. **Act:** turn scores into a decision: a price list, a budget, a plan, a quoting rule, a retention list, a call list.
 8. **Deploy:** the versioned joblib artefact, its load time and request latency, a model card, the input
    contract a service should enforce, a population-stability (PSI) drift monitor with a "simulate drift"
    switch, and a minimal FastAPI service to copy.
@@ -44,23 +73,31 @@ tab lists the environment, the data sources and the cached models.
 
 The app uses the PathSense design system: a sage field, cream cards with olive outlines and solid offset
 shadows, Pixelify Sans for numbers and titles, Inter for reading, and one traffic-cone orange accent for
-actions and "your pick". The theme lives in `.streamlit/config.toml`; component styles are in `ml_store.py`.
+actions and "your pick". The theme lives in `.streamlit/config.toml`; component styles are in `app.py`.
 
 ## The synthetic data
 
-Public data does not exist for bookings, member value or campaign outcomes, so three datasets are generated by
+Public data does not exist for bookings, member value or campaign outcomes, so five datasets are generated by
 `make_synthetic_data.py` and committed as parquet in `data/synthetic/` (about 3 MB, seeded so they rebuild
 identically). Each tab that uses one says so at the top. Company names are fictional and no real company's or
 customer's data is used.
 
 - **travelbooker_daily.parquet:** daily flight bookings at TravelBooker, a fictional Australian online travel
-  agent, 2022 to 2025: growth, a January planning peak, public and school holidays, planned sales, a planned
-  marketing budget with TV carry-over, a competitor price index and persistent demand shocks.
+  agent, for FY22 to FY26 plus the FY27 plan inputs: bookings by new, returning and recovered customers; paid
+  search, brand and discount spend; airfares; route openings and closures; the active customer base; a launched
+  capability; last-click attribution counts; hotel, insurance and car hire attachments; and the FY26 plan as set
+  in June 2025.
 - **health_members.parquet:** private health insurance policies at 30 June 2025, following the Australian
   market design (hospital tiers, extras, excess, Lifetime Health Cover loading, the income-tested rebate);
   about 8% of members lapse a year and claims run at about 80% of premium.
 - **parcel_shippers.parquet:** small-business accounts of a parcel carrier, half called at random with a
   contract offer; each account's true uplift is stored so the model can be checked against it.
+- **grocery_prices.parquet:** two years of weekly sales for 48 products in 40 stores of Harvest Lane, a
+  fictional grocery chain. Prices follow the pricing team's rules (discount into peaks, higher in affluent
+  stores, pass on costs), so price is confounded with demand; each product's true elasticity is stored.
+- **travelbooker_geo.parquet:** daily bookings in 40 Australian regions with an eight-week test in which
+  brand-keyword search was switched off in 12 regions chosen at random within size bands; the true effect
+  (1.5% of bookings) is known.
 
 Every effect that drives the outcomes is written out in the generator, so the models' explanations can be
 checked against the truth.
@@ -73,23 +110,23 @@ Requires Python 3.12 or later (scikit-learn 1.10 needs it).
 python -m venv .venv
 .venv/Scripts/activate          # Windows; use `source .venv/bin/activate` on macOS/Linux
 pip install -r requirements.txt
-python ml_store.py              # starts Streamlit from this folder, with the PathSense theme
+python app.py           # starts Streamlit from this folder, with the PathSense theme
 ```
 
-`streamlit run ml_store.py` also works when run from this folder, so `.streamlit/config.toml` is read.
+`streamlit run app.py` also works when run from this folder, so `.streamlit/config.toml` is read.
 
 **First run.** The Trips tab downloads two months of NYC taxi data into `data/raw` (about 120 MB). Each tab
 trains its models once, including its hyperparameter search and learning curve, and saves them to
-`data/cache` with joblib: about two minutes for Trips, a minute or so for Forecasting and Lifetime value,
-seconds for Upsell. After that every tab opens in seconds and every control re-scores in well under a
-second. Both folders are git-ignored; the **Versions** tab can delete the cached models.
+`data/cache` with joblib: about two minutes for Trips and Incrementality (placebo tests), a minute or so
+for Forecasting, Lifetime value and Pricing, seconds for Upsell. After that every tab opens in seconds and every control re-scores in well under a
+second. Both folders are git-ignored; **Under the hood** lists what is cached.
 
 ## Data sources and licences
 
 | Tab | Source | Licence |
 |---|---|---|
 | Trips | [NYC TLC trip record data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) | NYC open data |
-| Forecasting, Lifetime value, Upsell | Synthetic, generated by `make_synthetic_data.py` in this repo | Synthetic |
+| Upsell, Lifetime value, Pricing, Incrementality, Forecasting | Synthetic, generated by `make_synthetic_data.py` in this repo | Synthetic |
 
 ## Notes
 

@@ -1,8 +1,8 @@
-"""Generate the synthetic datasets used by ML Store.
+"""Generate the synthetic datasets used by The Value Case.
 
     python make_synthetic_data.py      # writes data/synthetic/*.parquet
 
-Three seeded generators, modelled on the public structure of Australian
+Five seeded generators, modelled on the public structure of Australian
 industries. The company names used in the app are fictional. None of them
 contains or is derived from any real company's or customer's data.
 
@@ -23,11 +23,26 @@ parcel_shippers.parquet
     treatment effect differs by customer, so it supports uplift modelling.
 
 travelbooker_daily.parquet
-    Four years (2022 to 2025) of daily flight bookings at TravelBooker, a
-    fictional Australian online travel agent: growth, a January planning peak,
-    weekday pattern, public and school holidays, planned sales (Boxing Day,
-    Black Friday, mid-year, flash sales), a planned marketing budget by channel
-    with TV carry-over, a competitor price index and persistent demand shocks.
+    Daily flight bookings at TravelBooker, a fictional Australian online travel
+    agent, for five financial years (FY22 to FY26, July to June), plus the FY27
+    plan inputs with bookings left blank. Bookings are split into new, returning
+    and recovered customers, each responding differently to paid search, brand
+    advertising (with carry-over), discounts, airfares, route capacity and the
+    active customer base. Also: the promotional calendar, public and school
+    holidays, a launched capability (pay later), last-click attribution counts,
+    hotel, insurance and car attachments, and the FY26 plan as set in June 2025.
+
+grocery_prices.parquet
+    Two years of weekly unit sales, prices, promotions and displays for 48
+    products in 40 stores of Harvest Lane, a fictional Australian grocery chain.
+    Prices follow the pricing team's rules (discount into peaks, price up in
+    affluent stores, pass on cost rises), so price is confounded with demand.
+    The true elasticity of each product is included to check the models.
+
+travelbooker_geo.parquet
+    Daily bookings in 40 Australian regions, October 2025 to April 2026, with
+    an eight-week test from 2 March 2026 in which brand-keyword search was
+    switched off in 12 regions chosen at random within size bands.
 
 Every effect that drives the outcomes is written out below, so the models'
 explanations can be checked against the truth.
@@ -290,11 +305,22 @@ def _easter(year: int) -> pd.Timestamp:
 
 
 def make_travelbooker_daily(seed: int = 7) -> pd.DataFrame:
+    """Five financial years of actuals (FY22 to FY26, July to June) and the FY27 plan inputs.
+
+    Bookings are generated separately for new, returning and recovered (lapsed 12+ months) customers. Each
+    segment responds differently to paid search, brand, discounts, fares and the active customer base.
+    FY26 rows also carry the plan that was set in June 2025, so a plan-versus-actual variance can be shown.
+    FY27 rows carry only plan inputs: bookings are blank there.
+    """
     rng = np.random.default_rng(seed)
-    dates = pd.date_range("2022-01-01", "2025-12-31", freq="D")
+    dates = pd.date_range("2021-07-01", "2027-06-30", freq="D")
     n = len(dates)
+    actual = dates < pd.Timestamp("2026-07-01")
+    fy26 = (dates >= pd.Timestamp("2025-07-01")) & actual
+    fy27 = ~actual
     t = np.arange(n) / 365.25
-    doy, dow, years = dates.day_of_year.to_numpy(), dates.day_of_week.to_numpy(), range(2022, 2026)
+    doy, dow, years = dates.day_of_year.to_numpy(), dates.day_of_week.to_numpy(), range(2021, 2028)
+    month = dates.month.to_numpy()
 
     holidays = set()
     for y in years:
@@ -302,7 +328,6 @@ def make_travelbooker_daily(seed: int = 7) -> pd.DataFrame:
         holidays |= {pd.Timestamp(y, 1, 1), pd.Timestamp(y, 1, 26), e - pd.Timedelta(days=2),
                      e + pd.Timedelta(days=1), pd.Timestamp(y, 4, 25), pd.Timestamp(y, 12, 25)}
     public_holiday = dates.isin(list(holidays)).astype(int)
-
     school = np.zeros(n, int)  # approximate NSW/VIC school holidays
     for y in years:
         e = _easter(y)
@@ -311,56 +336,234 @@ def make_travelbooker_daily(seed: int = 7) -> pd.DataFrame:
                           (pd.Timestamp(y, 12, 19), 13)]:
             school[(dates >= s) & (dates < s + pd.Timedelta(days=length))] = 1
 
-    sale = np.full(n, "None", dtype=object)  # planned promotions, known well in advance
+    sale = np.full(n, "None", dtype=object)  # the promotional calendar, planned a year ahead
     for y in years:
         sale[(dates >= pd.Timestamp(y, 12, 26)) & (dates <= pd.Timestamp(y, 12, 31))] = "Boxing Day sale"
         bf = pd.Timestamp(y, 11, 30) - pd.Timedelta(days=(pd.Timestamp(y, 11, 30).day_of_week - 4) % 7)
         sale[(dates >= bf) & (dates <= bf + pd.Timedelta(days=3))] = "Black Friday"
         sale[(dates >= pd.Timestamp(y, 5, 20)) & (dates <= pd.Timestamp(y, 5, 26))] = "Mid-year sale"
-    flash = rng.choice(np.flatnonzero(sale == "None")[::3], 20, replace=False)
-    for f in flash:
-        sale[f:f + 3] = np.where(sale[f:f + 3] == "None", "Flash sale", sale[f:f + 3])
+    on_sale = sale != "None"
 
-    # planned marketing budget (A$ thousands a day): search always on, TV in bursts
-    search = np.round(18 + 4 * np.sin(2 * np.pi * (doy - 10) / 365.25) + 6 * (sale != "None")
-                      + rng.normal(0, 1, n), 1)
-    social = np.round(8 + 5 * (sale != "None") + rng.normal(0, .8, n), 1)
-    tv = np.zeros(n)
-    for start in rng.choice(np.arange(0, n - 21, 7), 22, replace=False):
-        tv[start:start + 14] = rng.choice([25, 35, 45])
-    tv_adstock = pd.Series(tv).ewm(halflife=6).mean().to_numpy()
+    # ---- levers (A$ thousands a day). Budgets move month to month, which is what lets a model tell them apart
+    mkey = dates.year * 12 + month
+    shake = lambda lo, hi: pd.Series(mkey).map(dict(zip(np.unique(mkey), rng.uniform(lo, hi, len(np.unique(mkey))))))  # noqa: E731
+    paid_search = (24 + 5 * np.sin(2 * np.pi * (doy - 10) / 365.25) + 10 * on_sale) * (1.05 ** t) \
+        * shake(.65, 1.35).to_numpy()
+    discount = (7 + 16 * on_sale) * shake(.5, 1.6).to_numpy()
+    discount[(dates >= pd.Timestamp("2024-07-01")) & (dates < pd.Timestamp("2025-01-01"))] *= 1.6  # a discount push
+    brand = np.zeros(n)
+    for start in rng.choice(np.arange(0, n - 21, 7), 30, replace=False):
+        brand[start:start + 14] = rng.choice([40, 60, 80])
+    # FY27: last year's plan, aligned on weekday (364 days), search +5%, brand and discounts flat
+    src = np.flatnonzero(fy27) - 364
+    paid_search[fy27] = paid_search[src] * 1.05
+    discount[fy27] = discount[src]
+    brand[fy27] = brand[src]
+    paid_search, discount = np.round(paid_search, 1), np.round(discount, 1)
+    brand_adstock = pd.Series(brand).ewm(halflife=10).mean().to_numpy()  # brand works for weeks
 
-    # competitor price index: a random walk; travellers book elsewhere when rivals are cheap
-    comp = np.round(100 + np.cumsum(rng.normal(0, .3, n)) - np.linspace(0, 3, n), 1)
+    # ---- market and supply: airfares (index, FY22 = 100), routes (capacity index), the active customer base
+    fare = 100 + 9 * np.clip((t - 1) / 1.2, 0, 1) + np.cumsum(rng.normal(0, .08, n))   # post-reopening fare rise
+    fare[fy27] = fare[np.flatnonzero(fy27)[0] - 1] + np.linspace(0, 4.5, fy27.sum())   # FY27 plan: +4.5 points
+    fare = np.round(fare, 1)
+    route = np.full(n, 100.0)
+    for when, size, ramp in [("2023-11-01", -4, 1), ("2025-02-01", 5, 120), ("2026-10-01", 6, 120),
+                             ("2027-02-01", -3, 1)]:
+        k = np.flatnonzero(dates >= pd.Timestamp(when))
+        route[k] += size * np.clip(np.arange(len(k)) / ramp, 0, 1)                   # new routes ramp up
+    # active customers: grows in fits and starts (retention pushes, a lost partner), so it is not just the trend
+    steps = rng.normal(.005, .012, len(np.unique(mkey)))
+    active = 380 * np.exp(pd.Series(mkey).map(dict(zip(np.unique(mkey), np.cumsum(steps)))).to_numpy())
+    active = pd.Series(active).rolling(30, min_periods=1).mean().to_numpy().copy()
+    first27 = np.flatnonzero(fy27)[0]
+    active[fy27] = active[first27 - 1] * np.exp(.05 * (t[fy27] - t[first27]))
+    active = np.round(active, 1)
+    pay_later = np.clip((dates - pd.Timestamp("2025-03-01")).days / 60, 0, 1)        # a launched capability
 
-    # ---- truth ----
-    log_b = (np.log(520) + .09 * t                                    # ~9% a year growth
-             + .18 * np.cos(2 * np.pi * (doy - 15) / 365.25)          # January planning peak
-             + .07 * np.cos(4 * np.pi * (doy - 60) / 365.25)
-             + np.array([.10, .07, .03, 0, -.06, -.16, .02])[dow]     # Monday highest, Saturday lowest
-             - .22 * public_holiday + .06 * school
-             + pd.Series(sale).map({"None": 0, "Flash sale": .28, "Black Friday": .45, "Mid-year sale": .32,
-                                    "Boxing Day sale": .55}).to_numpy()
-             + .10 * np.log1p(search) + .05 * np.log1p(social) + .005 * tv_adstock
-             + .4 * np.log(comp / 100))
-    log_b -= .55 * (dates.month == 12) * (dates.day >= 20) * (sale == "None")   # quiet week before Christmas
+    # ---- the FY26 plan, as it was set in June 2025
+    plan_search, plan_discount, plan_fare, plan_route = (np.full(n, np.nan) for _ in range(4))
+    plan_search[fy26] = np.where(dates[fy26] >= pd.Timestamp("2026-01-01"), paid_search[fy26] / .8, paid_search[fy26])
+    plan_discount[fy26] = discount[fy26] * .75          # discounts overspent against plan
+    plan_fare[fy26] = fare[fy26] - np.linspace(0, 3.5, fy26.sum())   # fares rose faster than planned
+    plan_route[fy26] = route[fy26]
+    k = fy26 & (dates >= pd.Timestamp("2025-11-01")) & (dates < pd.Timestamp("2026-02-01"))
+    plan_route[k] += 3  # a new route planned for November opened in February
+
+    # ---- truth, by customer segment (log scale)
+    season = .16 * np.cos(2 * np.pi * (doy - 15) / 365.25) + .06 * np.cos(4 * np.pi * (doy - 60) / 365.25)
+    cal = (np.array([.10, .07, .03, 0, -.06, -.16, .02])[dow] - .22 * public_holiday + .06 * school
+           - .5 * (month == 12) * (dates.day >= 20) * ~on_sale
+           + pd.Series(sale).map({"None": 0, "Black Friday": .18, "Mid-year sale": .12,
+                                  "Boxing Day sale": .22}).to_numpy())
+    ls, ld = np.log1p(paid_search), np.log1p(discount)
+    seg = {  # level, paid search, brand (per A$10k adstock), discount, search x discount, fare elasticity, active base
+        "new":       (1200, .16, .040, .03, .0, -1.3, 0.0),
+        "returning": (1500, .05, .015, .06, .0, -.7, 1.0),
+        "recovered": (240, .08, .025, .10, .0, -1.0, .4),
+    }
     ar = np.zeros(n)
-    eps = rng.normal(0, .025, n)
+    eps = rng.normal(0, .02, n)
     for i in range(1, n):
-        ar[i] = .6 * ar[i - 1] + eps[i]                              # demand shocks persist for days
-    bookings = rng.poisson(np.exp(log_b - np.log(1.2) + ar + rng.normal(0, .02, n)))
+        ar[i] = .6 * ar[i - 1] + eps[i]  # demand shocks persist for days
+    out = {}
+    for name, (lvl, b_s, b_b, b_d, b_x, el, b_a) in seg.items():
+        eta = (np.log(lvl) + .03 * t + season + cal + b_s * ls + b_b * brand_adstock / 10 + b_d * ld
+               + b_x * ls * ld + el * np.log(fare / 100) + .9 * np.log(route / 100) + .03 * pay_later
+               + b_a * np.log(active / 380))
+        out[name] = rng.poisson(np.exp(eta + ar)).astype(float)
+    bookings = out["new"] + out["returning"] + out["recovered"]
+
+    # what last-click attribution records: discount-code and paid-search-click bookings
+    code_bookings = rng.binomial(bookings.astype(int), np.clip(.02 + .011 * discount, 0, .6)).astype(float)
+    search_click = rng.binomial(bookings.astype(int), np.clip(.08 + .006 * paid_search, 0, .5)).astype(float)
+
+    # attachments: hotel, travel insurance and car hire per booking
+    new_share = out["new"] / np.maximum(bookings, 1)
+    disc_share = code_bookings / np.maximum(bookings, 1)
+    summer = np.cos(2 * np.pi * (doy - 15) / 365.25)
+    rates = {"hotel_attach": .13 + .02 * summer + .03 * new_share - .05 * disc_share,
+             "insurance_attach": .19 + .015 * summer - .03 * disc_share,
+             "car_attach": .06 + .02 * summer + .01 * new_share}
+    attach = {k: rng.binomial(bookings.astype(int), np.clip(r, .01, .9)).astype(float) for k, r in rates.items()}
+    avg_fare = np.round(320 * fare / 100 * np.exp(rng.normal(0, .01, n)), 2)
+
+    blank = lambda a: np.where(actual, a, np.nan)  # noqa: E731
     return pd.DataFrame({
-        "date": dates, "bookings": bookings, "public_holiday": public_holiday, "school_holidays": school,
-        "sale": pd.Categorical(sale, categories=["None", "Flash sale", "Black Friday", "Mid-year sale",
-                                                 "Boxing Day sale"]),
-        "search_spend_k": search, "social_spend_k": social, "tv_spend_k": tv, "competitor_price_index": comp,
+        "date": dates, "fy": np.where(month >= 7, dates.year + 1, dates.year),
+        "bookings": blank(bookings), "new_bookings": blank(out["new"]),
+        "returning_bookings": blank(out["returning"]), "recovered_bookings": blank(out["recovered"]),
+        "discount_code_bookings": blank(code_bookings), "paid_search_click_bookings": blank(search_click),
+        **{k: blank(v) for k, v in attach.items()},
+        "public_holiday": public_holiday, "school_holidays": school,
+        "sale": pd.Categorical(sale, categories=["None", "Black Friday", "Mid-year sale", "Boxing Day sale"]),
+        "paid_search_k": paid_search, "brand_k": brand, "discount_k": discount,
+        "fare_index": fare, "avg_fare_aud": avg_fare, "route_index": np.round(route, 2),
+        "active_customers_k": active, "pay_later": np.round(pay_later, 3),
+        "plan_paid_search_k": np.round(plan_search, 1), "plan_discount_k": np.round(plan_discount, 1),
+        "plan_fare_index": np.round(plan_fare, 1), "plan_route_index": plan_route,
     })
+
+
+CATEGORIES = {  # true price elasticity, base units a store-week, unit cost (A$), seasonal peak week
+    "Staples": (-0.5, 60, 2.10, None), "Dairy": (-0.8, 45, 2.60, None), "Produce": (-1.2, 50, 1.80, 2),
+    "Snacks": (-1.9, 30, 1.90, 51), "Drinks": (-1.6, 35, 1.40, 3), "Premium": (-2.5, 12, 6.50, 51),
+}
+MARKUP = {"Staples": 1.35, "Dairy": 1.4, "Produce": 1.6, "Snacks": 2.1, "Drinks": 2.7, "Premium": 2.0}  # today's rules
+
+
+def make_grocery_prices(seed: int = 11) -> pd.DataFrame:
+    """Two years of weekly unit sales and prices at Harvest Lane, a fictional Australian grocery chain.
+
+    48 products in six categories, 40 stores, July 2024 to June 2026. Prices are not random: the pricing team
+    discounts into seasonal peaks, prices higher in affluent stores that also sell more, and passes cost rises
+    on. So price is correlated with demand, which is what makes a naive elasticity wrong. Every driver of price
+    is recorded, so it can be controlled for.
+    """
+    rng = np.random.default_rng(seed)
+    weeks = pd.date_range("2024-07-01", periods=104, freq="W-MON")
+    stores = pd.DataFrame({"store": [f"S{i:02d}" for i in range(40)],
+                           "affluence": np.round(rng.normal(0, 1, 40), 2),
+                           "size": np.round(np.exp(rng.normal(0, .35, 40)), 2)})
+    prods = []
+    for cat, (el, base, cost, _) in CATEGORIES.items():
+        for j in range(8):
+            prods.append(dict(product=f"{cat[:3].upper()}-{j + 1}", category=cat,
+                              true_elasticity=round(el + rng.normal(0, .15), 2),
+                              base=base * np.exp(rng.normal(0, .3)), cost=round(cost * np.exp(rng.normal(0, .15)), 2)))
+    prods = pd.DataFrame(prods)
+    g = (prods.merge(stores, how="cross").merge(pd.DataFrame({"week": weeks}), how="cross"))
+    n = len(g)
+    woy = g["week"].dt.isocalendar().week.to_numpy().astype(int)
+    peak = g["category"].map({k: v[3] for k, v in CATEGORIES.items()}).to_numpy()
+    season = np.where(pd.isna(peak), 0, .35 * np.cos(2 * np.pi * (woy - np.nan_to_num(peak.astype(float))) / 52))
+    holiday = np.isin(woy, [51, 52, 1, 13, 14]).astype(int)           # Christmas, New Year, Easter
+    cost_index = 100 + 6 * (g["week"] - weeks[0]).dt.days.to_numpy() / 728 + rng.normal(0, .5, n)  # food inflation
+    comp = np.round(100 + rng.normal(0, 2.5, n), 1)
+
+    # how the pricing team sets prices (the confounding)
+    markup = g["category"].map(MARKUP).to_numpy()
+    regular = g["cost"].to_numpy() * markup * cost_index / 100 * np.exp(.04 * g["affluence"].to_numpy())
+    promo_p = 1 / (1 + np.exp(-(-2.4 + 2.2 * season + 1.2 * holiday)))             # promote into peaks
+    promo = rng.random(n) < promo_p
+    depth = np.where(promo, rng.choice([.15, .2, .25, .3, .35], n), 0)
+    display = (promo & (rng.random(n) < .7)).astype(int)                            # most promos get a display
+    price = np.round(regular * (1 - depth) * np.exp(rng.normal(0, .02, n)), 2)
+
+    # truth
+    el = g["true_elasticity"].to_numpy()
+    log_u = (np.log(g["base"].to_numpy() * g["size"].to_numpy()) + .25 * g["affluence"].to_numpy()
+             + season + .3 * holiday + .35 * display
+             + el * np.log(price / (g["cost"].to_numpy() * markup))
+             - .6 * el * np.log(comp / 100)                                         # dearer rivals help us
+             + rng.normal(0, .12, n))
+    units = rng.poisson(np.exp(log_u))
+    return pd.DataFrame({
+        "week": g["week"], "store": g["store"], "product": g["product"], "category": g["category"],
+        "units": units, "price": price, "regular_price": np.round(regular, 2), "promo": promo.astype(int),
+        "promo_depth": depth, "display": display, "unit_cost": np.round(g["cost"].to_numpy() * cost_index / 100, 2),
+        "cost_index": np.round(cost_index, 1), "competitor_index": comp, "store_affluence": g["affluence"],
+        "store_size": g["size"], "holiday": holiday, "true_elasticity": g["true_elasticity"],
+    })
+
+
+REGIONS = ["Sydney City", "Sydney North", "Sydney South", "Sydney West", "Central Coast", "Newcastle", "Hunter",
+           "Illawarra", "NSW North Coast", "NSW Regional", "Canberra", "Melbourne City", "Melbourne East",
+           "Melbourne North", "Melbourne West", "Melbourne South", "Geelong", "Ballarat", "Bendigo",
+           "VIC Regional", "Brisbane City", "Brisbane North", "Brisbane South", "Gold Coast", "Sunshine Coast",
+           "Toowoomba", "Townsville", "Cairns", "QLD Regional", "Adelaide North", "Adelaide South", "SA Regional",
+           "Perth North", "Perth South", "Mandurah", "WA Regional", "Hobart", "Launceston", "Darwin",
+           "Alice Springs"]
+
+
+def make_travelbooker_geo(seed: int = 23) -> pd.DataFrame:
+    """A regional hold-out test at TravelBooker: brand-keyword search switched off in 12 of 40 regions.
+
+    Daily bookings by region from October 2025 to April 2026. From 2 March 2026, for eight weeks, brand-keyword
+    paid search was turned off in 12 regions chosen at random within size bands. Last-click reporting credits
+    brand search with about one booking in six; most of those customers were searching for TravelBooker by name
+    and would have booked anyway. The true incremental effect is about 1.5% of bookings.
+    """
+    rng = np.random.default_rng(seed)
+    dates = pd.date_range("2025-10-01", "2026-04-26", freq="D")
+    test_start, test_end = pd.Timestamp("2026-03-02"), pd.Timestamp("2026-04-26")
+    size = np.sort(np.exp(rng.normal(0, .9, len(REGIONS))))[::-1] * 95          # bookings a day, largest first
+    band = np.arange(len(REGIONS)) // 10                                          # four size bands of ten
+    treated = np.zeros(len(REGIONS), int)
+    for b in range(4):
+        treated[rng.choice(np.flatnonzero(band == b), 3, replace=False)] = 1
+    doy, dow = dates.day_of_year.to_numpy(), dates.day_of_week.to_numpy()
+    national = (.16 * np.cos(2 * np.pi * (doy - 15) / 365.25) + np.array([.10, .07, .03, 0, -.06, -.16, .02])[dow])
+    shock = np.zeros(len(dates))
+    for i in range(1, len(dates)):
+        shock[i] = .7 * shock[i - 1] + rng.normal(0, .03)                         # national demand shocks
+    state = np.array([r.split()[0] if r.split()[0] in ("NSW", "VIC", "QLD", "SA", "WA") else
+                      {"Sydney": "NSW", "Central": "NSW", "Newcastle": "NSW", "Hunter": "NSW", "Illawarra": "NSW",
+                       "Canberra": "ACT", "Melbourne": "VIC", "Geelong": "VIC", "Ballarat": "VIC", "Bendigo": "VIC",
+                       "Brisbane": "QLD", "Gold": "QLD", "Sunshine": "QLD", "Toowoomba": "QLD", "Townsville": "QLD",
+                       "Cairns": "QLD", "Adelaide": "SA", "Perth": "WA", "Mandurah": "WA", "Hobart": "TAS",
+                       "Launceston": "TAS", "Darwin": "NT", "Alice": "NT"}[r.split()[0]] for r in REGIONS])
+    state_shock = {s: np.convolve(rng.normal(0, .02, len(dates)), np.ones(7) / 7, "same") for s in set(state)}
+    rows = []
+    for k, region in enumerate(REGIONS):
+        local = rng.normal(0, .04) * np.sin(2 * np.pi * (doy + rng.integers(0, 365)) / 365.25)
+        off = (treated[k] == 1) & (dates >= test_start) & (dates <= test_end)
+        mu = size[k] * np.exp(national + shock + state_shock[state[k]] + local - .015 * off)
+        b = rng.poisson(mu)
+        brand_spend = np.where(off, 0, np.round(size[k] * .0025 * np.exp(rng.normal(0, .05, len(dates))), 3))
+        last_click = np.where(off, 0, rng.binomial(b, .17))                       # what the ad platform reports
+        rows.append(pd.DataFrame({"date": dates, "region": region, "state": state[k], "size_band": band[k] + 1,
+                                  "treated": treated[k], "bookings": b, "brand_search_spend_k": brand_spend,
+                                  "brand_search_last_click": last_click}))
+    d = pd.concat(rows, ignore_index=True)
+    d["period"] = np.where(d["date"] < test_start, "Before", "Test")
+    return d
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in [("health_members", make_health_members), ("parcel_shippers", make_parcel_shippers),
-                     ("travelbooker_daily", make_travelbooker_daily)]:
+                     ("travelbooker_daily", make_travelbooker_daily),
+                     ("grocery_prices", make_grocery_prices), ("travelbooker_geo", make_travelbooker_geo)]:
         df = fn()
         path = OUT / f"{name}.parquet"
         df.to_parquet(path, index=False, compression="zstd")
