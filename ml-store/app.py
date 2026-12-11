@@ -185,8 +185,6 @@ def duck_note(df: pd.DataFrame, source: str):
 # --------------------------------------------------------------------------
 # Page setup and look
 # --------------------------------------------------------------------------
-st.set_page_config(page_title="The Value Case", page_icon="🟧", layout="wide", initial_sidebar_state="collapsed")
-
 # PathSense palette: a sage field, cream cards, olive ink and one traffic-cone orange accent.
 # Orange marks actions, focus and "your pick"; every other saturated colour encodes data.
 CONE = "#f54e00"          # marks and fills that carry no text
@@ -200,8 +198,7 @@ ALT = "#9a5cd6"           # a second model
 GOOD, BAD = "#3fb44f", "#e8483c"
 SEGMENT_COLORS = [MODEL, ALT, GOOD, "#f08a2c", "#2fb8c8", "#a8642c"]
 
-st.markdown(
-    f"""
+STYLE = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 html, body, [class*="css"] {{ font-family: Inter, "Segoe UI", system-ui, sans-serif; }}
@@ -346,9 +343,7 @@ code {{ color:{INK}; }}
 .ptable.matrix td:first-child, .ptable.matrix th:first-child {{ text-align:left; }}
 .problem {{ font-size:15px; color:{MOSS}; line-height:1.55; }}
 </style>
-""",
-    unsafe_allow_html=True,
-)
+"""
 
 PLOT_CFG = {"displayModeBar": False}
 DOCS = "https://scikit-learn.org/stable/modules/generated/{}.html"
@@ -3681,16 +3676,6 @@ def tab_versions():
 # --------------------------------------------------------------------------
 # Layout: lazy tabs, so only the open tab loads its data and models
 # --------------------------------------------------------------------------
-st.markdown(
-    '<div class="brand"><div class="brand-left"><div class="brand-tile">V</div><div>'
-    '<div class="brand-word">The Value Case</div>'
-    '<div class="brand-sub">Machine learning that moves business measures: align to the levers that drive value, '
-    'then improve them with data and ML</div></div></div>'
-    '<div class="brand-right"><div><div class="brand-name">Conor Curley</div>'
-    '<div class="brand-role">Head of Data &amp; Analytics</div></div>'
-    '<div class="brand-links"><a href="https://www.linkedin.com/in/ccurleyds" target="_blank">LinkedIn</a>'
-    '<a href="https://github.com/ConorCurleyIrl" target="_blank">GitHub</a></div></div></div>',
-    unsafe_allow_html=True)
 CASE_TABS = {"Upsell": tab_upsell, "Lifetime value": tab_clv, "Pricing": tab_pricing,
              "Incrementality": tab_incrementality, "Forecasting": tab_forecast, "Trips": tab_trips}
 TABS = {"Start here": tab_start, "1 · Value levers": lever_page, "2 · ML patterns": pattern_page,
@@ -3700,26 +3685,47 @@ TABS = {"Start here": tab_start, "1 · Value levers": lever_page, "2 · ML patte
 PAGE_SLUGS = {"start": "Start here", "levers": "1 · Value levers", "patterns": "2 · ML patterns",
               "cases": "Cases", "hood": "Under the hood"}
 CASE_SLUGS = {n.lower().replace(" ", "-"): n for n in CASE_ORDER}
-if "_deep_linked" not in st.session_state:  # first run of a visit only; after that the controls lead
-    st.session_state["_deep_linked"] = True
-    q = st.query_params
-    if q.get("case") in CASE_SLUGS:
-        _goto(CASE_SLUGS[q["case"]])
-    elif q.get("page") in PAGE_SLUGS:
-        _goto(PAGE_SLUGS[q["page"]])
-    if (q.get("view") or "").capitalize() in LENSES:
-        st.session_state["lens"] = q["view"].capitalize()
-keep(dict(lens="Executive"))
-keep(dict(desk_tab="Start here", _desk_tab_last="Start here"))
-with st.container(key="mainnav"):
-    page = st.segmented_control("Section", list(TABS), key="desk_tab", label_visibility="collapsed",
-                                width="stretch", on_change=_sticky, args=("desk_tab",))
-page = page or st.session_state["_desk_tab_last"]
-TABS.get(page, tab_start)()
 
-# Mirror the view in the address bar, so whatever is on screen can be copied as a link
-if page == "Cases":
-    case = st.session_state.get("case_pick") or st.session_state.get("_case_pick_last") or CASE_ORDER[0]
-    st.query_params.from_dict({"case": case.lower().replace(" ", "-"), "view": lens().lower()})
-else:
-    st.query_params.from_dict({"page": next(k for k, v in PAGE_SLUGS.items() if v == page)})
+
+def main():
+    """Draw the app. Runs only under Streamlit, so export_json.py can import the models without a page."""
+    st.set_page_config(page_title="The Value Case", page_icon="🟧", layout="wide",
+                       initial_sidebar_state="collapsed")
+    st.markdown(STYLE, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="brand"><div class="brand-left"><div class="brand-tile">V</div><div>'
+        '<div class="brand-word">The Value Case</div>'
+        '<div class="brand-sub">Machine learning that moves business measures: align to the levers that drive '
+        'value, then improve them with data and ML</div></div></div>'
+        '<div class="brand-right"><div><div class="brand-name">Conor Curley</div>'
+        '<div class="brand-role">Head of Data &amp; Analytics</div></div>'
+        '<div class="brand-links"><a href="https://www.linkedin.com/in/ccurleyds" target="_blank">LinkedIn</a>'
+        '<a href="https://github.com/ConorCurleyIrl" target="_blank">GitHub</a></div></div></div>',
+        unsafe_allow_html=True)
+    if "_deep_linked" not in st.session_state:  # first run of a visit only; after that the controls lead
+        st.session_state["_deep_linked"] = True
+        q = st.query_params
+        if q.get("case") in CASE_SLUGS:
+            _goto(CASE_SLUGS[q["case"]])
+        elif q.get("page") in PAGE_SLUGS:
+            _goto(PAGE_SLUGS[q["page"]])
+        if (q.get("view") or "").capitalize() in LENSES:
+            st.session_state["lens"] = q["view"].capitalize()
+    keep(dict(lens="Executive"))
+    keep(dict(desk_tab="Start here", _desk_tab_last="Start here"))
+    with st.container(key="mainnav"):
+        page = st.segmented_control("Section", list(TABS), key="desk_tab", label_visibility="collapsed",
+                                    width="stretch", on_change=_sticky, args=("desk_tab",))
+    page = page or st.session_state["_desk_tab_last"]
+    TABS.get(page, tab_start)()
+
+    # Mirror the view in the address bar, so whatever is on screen can be copied as a link
+    if page == "Cases":
+        case = st.session_state.get("case_pick") or st.session_state.get("_case_pick_last") or CASE_ORDER[0]
+        st.query_params.from_dict({"case": case.lower().replace(" ", "-"), "view": lens().lower()})
+    else:
+        st.query_params.from_dict({"page": next(k for k, v in PAGE_SLUGS.items() if v == page)})
+
+
+if __name__ == "__main__":  # `streamlit run app.py` runs the script as __main__; `import app` does not
+    main()

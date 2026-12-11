@@ -1,0 +1,85 @@
+{
+ "slug": "trips",
+ "name": "Trips",
+ "industry": "Transportation",
+ "task": "Regression with high-cardinality categories",
+ "question": "Promise New York riders a trip time they can trust",
+ "why": "Riders cancel and complain when a trip runs longer than promised, and a cautious quote loses the booking. The promise is made before pickup, from the route and the clock alone; with 260 zones most routes have few trips, the classic case for target encoding. The same problem is a parcel delivery window or a contact-centre wait time.",
+ "data": "NYC TLC yellow-taxi trip records: 800,000 January 2025 trips to train, 300,000 February trips to test, with the official taxi-zone lookup.",
+ "synthetic": null,
+ "practice": null,
+ "brief": {
+  "frame_finding": "Promise a time riders can trust. Quoting the median leaves about half of them waiting longer.",
+  "measure_finding": "Run a two-week A/B test and count late rides, cancellations and support contacts.",
+  "lever": "Customer experience and cancellations",
+  "decision": "Which pickup-to-dropoff time the app promises the rider before the trip",
+  "owner": "Head of Rider Product",
+  "measure": "Rides 5+ minutes later than promised",
+  "baseline": "Last month's median time for the route: the lookup table most teams start with",
+  "value": "Fewer badly late rides, each of which costs a support contact, a credit or a lost rider",
+  "chosen": "A promise the rider can trust drives cancellations, complaints and repeat use. The same problem is a delivery window for a parcel carrier or a wait time for a contact centre.",
+  "said_no": "Live traffic and weather feeds in the first release: expensive to run, and the route and the clock already explain most of the error.",
+  "without_ml": "The route median. It is the baseline here, and it is blind on routes with few trips.",
+  "llm": "The quote is a number made millions of times a day in milliseconds; a small tree model is the right cost. A language model has no role in the quote.",
+  "risks": "Quoting the median means roughly half of riders wait longer than promised; the P90 is safer and can look slow. Product chooses, with the trade-off in front of them.",
+  "proof": "A/B test: half of riders see the model's quote and half the lookup table, for two weeks. Measure late rides, cancellations after the quote, and support contacts.",
+  "kpi": "Share of rides more than 5 minutes late; cancellations after the quote",
+  "leading": "Quote error by hour and borough, every day",
+  "health": "Range coverage by hour; drift on zones and the time of day",
+  "cadence": "Daily dashboard; monthly retrain review",
+  "kill": "Cancellations after the quote rise against the control arm",
+  "run": "Three small pipelines behind the quote service; retrained monthly"
+ },
+ "value": {
+  "value": 3491000,
+  "cur": "US$",
+  "value_aud": 5411000,
+  "value_sub": "fewer badly late rides than the lookup table",
+  "measure_sub": "14.2% with the model vs 17.1%",
+  "note": null,
+  "assumptions": [
+   "A ride 5+ minutes later than promised costs US$3 (support, credits, riders who switch)",
+   "40 million yellow-taxi rides a year",
+   "Late-ride rates measured on 300,000 February 2025 test trips"
+  ],
+  "build": 150000,
+  "run": 50000,
+  "weeks": 10,
+  "payback_months": 0.5
+ },
+ "steps": {
+  "Data": "One row per trip: where it started and ended, when, and how long it took.",
+  "Explore": "Rush hour doubles some rides, and most routes have only a handful of trips.",
+  "Features": "Encode 260 zones and tens of thousands of routes without leaking each trip's own time.",
+  "Model": "Three candidate designs on a January hold-out, and a learning curve: is more data worth it?",
+  "Evaluate": "February, the month the models never saw: error by hour, and whether the range holds.",
+  "Predict": "Pick a route, a day and an hour: the quote and its 80% range re-score live.",
+  "Act": "Which number to show the rider? Compare quoting rules on February's trips.",
+  "Deploy": "Ship the quote service: artefact, latency, model card, input contract and a drift monitor.",
+  "Frame": "The brief, agreed before any data is pulled: the decision, who owns it, how success is measured, and the judgment calls the library cannot make.",
+  "Measure": "After launch: how the value is proven against a control, who watches it, and when to switch it off."
+ },
+ "act": {
+  "kind": "trips",
+  "n_test": 300000,
+  "late_min": 5,
+  "trips_a_year": 40000000,
+  "rules": [
+   {
+    "rule": "January route median",
+    "late": 0.5375,
+    "over_min": 1.33
+   },
+   {
+    "rule": "Model median (P50)",
+    "late": 0.5492,
+    "over_min": 1.15
+   },
+   {
+    "rule": "Model P90",
+    "late": 0.1266,
+    "over_min": 5.28
+   }
+  ]
+ }
+}

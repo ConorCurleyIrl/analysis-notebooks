@@ -129,6 +129,10 @@ load the app retrains it. **Under the hood** lists what is cached.
 - `content.py`: every case brief, assumption, lever, pattern and declined idea, as plain Python data with no
   Streamlit, so other tools (such as a static site's export script) read the same source.
 - `make_synthetic_data.py`: rebuilds the synthetic datasets.
+- `export_json.py`: writes the data behind the static site to `web/data` (`site.json` plus one file per case),
+  using the same models and content as the app. Run `python export_json.py` after changing either, and commit
+  `web/data`. Importing `app.py` draws nothing (the page is drawn in `main()`, which only Streamlit runs), so the
+  export can reuse its models.
 
 ## Links into the app
 
