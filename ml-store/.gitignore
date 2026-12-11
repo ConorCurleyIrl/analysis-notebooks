@@ -1,0 +1,6 @@
+.venv/
+data/raw/
+data/cache/
+.claude/
+__pycache__/
+*.pyc
