@@ -673,3 +673,49 @@ MATRIX = {  # (pattern, column): example; built cases in CASE_ORDER are linked
     ("Optimise a decision", "Market"): "Budget split", ("Optimise a decision", "Price"): "Markdowns",
     ("Optimise a decision", "Operate"): "Stock and routes",
 }
+
+# Page copy: the headlines and intros of the start, levers and patterns pages (shared with the static site)
+PAGES = dict(
+    tagline="Machine learning that moves business measures: align to the levers that drive value, then improve "
+            "them with data and ML",
+    start=dict(
+        badge="Head of Data & Analytics · Data strategy · AI/ML · Customer intelligence",
+        hero="Models are cheap. Valuable decisions aren't.",
+        sub="scikit-learn makes a good model an afternoon's work. Getting value from it means solving two problems, "
+            "in order. This site works through both, with six common machine learning problems as worked cases.",
+        problems=[
+            dict(tag="Problem 1", title="Align to the levers that drive value", page="levers", link="Value levers",
+                 body="Every business has a handful of levers: win, keep and grow customers, price, and the costs "
+                      "of serving, operating, marketing and risk. They weigh differently by industry. Choose the few "
+                      "problems where a better decision moves one of them, with an owner, a baseline and a way to "
+                      "prove it."),
+            dict(tag="Problem 2", title="Improve the levers with data and ML", page="patterns", link="ML patterns",
+                 body="Most valuable ML falls into a few patterns: score and rank, who to treat, what a lever is "
+                      "worth, prove it worked, plan ahead, a number with a range. Each answers a different question "
+                      "and has its own trap."),
+        ],
+        cases_h="Six worked cases, each on one lever",
+    ),
+    levers=dict(
+        badge="Problem 1", hero="Aligning to the levers that drive value",
+        sub="Every business has a handful of levers that decide whether it does well. They differ by industry, so a "
+            "project list copied from elsewhere usually misses. Data and ML earn their keep only when they change a "
+            "decision that moves one of these levers, owned by someone who reports the result.",
+        formula="Profit = revenue (win, keep, grow, price) − cost (serve, operate, market, risk).",
+        rubric_h="Six questions before any data is pulled", rubric_cap="An idea that fails one is fixed or dropped.",
+        portfolio_h="Built and declined, by value and effort",
+        portfolio_cap="Top left first. Value a year on a log scale; declined ideas carry the value their sponsors "
+                      "claimed. Trips is converted from US$ at 1.55.",
+        scoring="Scoring rule: value a year × confidence that the measure can be read, ÷ weeks to build. A problem "
+                "with no named owner or no measurable outcome scores zero, however interesting it is.",
+    ),
+    patterns=dict(
+        badge="Problem 2", hero="Improving the levers with data and ML",
+        sub="Most valuable ML falls into a few patterns. Each answers a different question, supports a different "
+            "decision, and has its own classic trap. The library maps them against the levers; the cases work six "
+            "of them end to end.",
+        matrix_cap="Orange: a worked case. Grey: a common use of the same pattern.",
+        not_built="A common pattern without a worked case yet. The method is the same as the others: a lever, a "
+                  "decision, an owner, a baseline and a test.",
+    ),
+)

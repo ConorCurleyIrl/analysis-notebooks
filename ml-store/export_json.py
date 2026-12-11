@@ -220,7 +220,7 @@ def main():
     portfolio += [dict(name=x["name"], slug=None, status="Declined", lever=x["lever"], value_aud=x["value"] or None,
                        weeks=x["weeks"], payback_months=None, why=x["why"]) for x in C.DECLINED]
     write(OUT / "site.json", dict(
-        title="The Value Case",
+        title="The Value Case", pages=C.PAGES,
         cases=[dict(slug=SLUG[n], name=n, industry=C.USE_CASES[n]["industry"], task=C.USE_CASES[n]["task"],
                     question=C.USE_CASES[n]["question"], lever=C.BRIEF[n]["lever"], decision=C.BRIEF[n]["decision"],
                     owner=C.BRIEF[n]["owner"], baseline=C.BRIEF[n]["baseline"], value=values[n]["value"],

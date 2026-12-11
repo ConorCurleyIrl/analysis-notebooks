@@ -432,8 +432,9 @@ def chips(tools):
 # All text, cases and assumptions live in content.py (pure data, shared with export_json.py)
 from content import (
     AUD_PER_USD, BRIEF, BUILD_COST, BUILD_WEEKS, CASE_ORDER, DECLINED, DEFAULT_VALUES, GLOSSARY, INDUSTRIES,
-    LEVER_TREE, MATRIX, MATRIX_COLS, PATTERNS, RUBRIC, RUN_COST, TRAPS, USE_CASES,
+    LEVER_TREE, MATRIX, MATRIX_COLS, PAGES, PATTERNS, RUBRIC, RUN_COST, TRAPS, USE_CASES,
 )
+from html import escape
 
 
 VALUE_FILE = CACHE / "value_at_stake.json"
@@ -3369,29 +3370,23 @@ def _goto(name):
     st.session_state["desk_tab"] = st.session_state["_desk_tab_last"] = name
 
 
+def hero(page: dict, size: str = ""):
+    st.markdown(f'<div class="badge">{escape(page["badge"])}</div>'
+                f'<div class="hero"{size}>{escape(page["hero"])}</div>'
+                f'<div class="hero-sub">{escape(page["sub"])}</div>', unsafe_allow_html=True)
+
+
 def tab_start():
-    st.markdown(
-        '<div class="badge">Head of Data &amp; Analytics · Data strategy · AI/ML · Customer intelligence</div>'
-        '<div class="hero">Models are cheap. Valuable decisions aren\'t.</div>'
-        '<div class="hero-sub">scikit-learn makes a good model an afternoon\'s work. Getting value from it means '
-        'solving two problems, in order. This site works through both, with six common machine learning problems '
-        'as worked cases.</div>', unsafe_allow_html=True)
-    left, right = st.columns(2)
-    for col, (tag, title, body, target) in zip((left, right), (
-            ("Problem 1", "Align to the levers that drive value",
-             "Every business has a handful of levers: win, keep and grow customers, price, and the costs of "
-             "serving, operating, marketing and risk. They weigh differently by industry. Choose the few problems "
-             "where a better decision moves one of them, with an owner, a baseline and a way to prove it.",
-             "1 · Value levers"),
-            ("Problem 2", "Improve the levers with data and ML",
-             "Most valuable ML falls into a few patterns: score and rank, who to treat, what a lever is worth, "
-             "prove it worked, plan ahead, a number with a range. Each answers a different question and has its "
-             "own trap.", "2 · ML patterns"))):
+    P = PAGES["start"]
+    hero(P)
+    targets = {"levers": "1 · Value levers", "patterns": "2 · ML patterns"}
+    for col, (tag, title, body, target) in zip(st.columns(2), [
+            (x["tag"], x["title"], x["body"], targets[x["page"]]) for x in P["problems"]]):
         with col, st.container(border=True):
             st.markdown(f'<div class="eyebrow">{tag}</div><div class="card-title" style="font-size:19px;'
                         f'margin:.2rem 0">{title}</div><div class="problem">{body}</div>', unsafe_allow_html=True)
             st.button(f"{target.split(' · ')[1]} →", key=f"go_{tag}", on_click=_goto, args=(target,))
-    st.markdown('<div class="section-h">Six worked cases, each on one lever</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="section-h">{P["cases_h"]}</div>', unsafe_allow_html=True)
     vals = saved_values()
     for row in (CASE_ORDER[:2], CASE_ORDER[2:4], CASE_ORDER[4:]):
         for col, name in zip(st.columns(2), row):
@@ -3482,12 +3477,7 @@ def portfolio_view():
 
 
 def lever_page():
-    st.markdown('<div class="badge">Problem 1</div>'
-                '<div class="hero" style="font-size:30px">Aligning to the levers that drive value</div>'
-                '<div class="hero-sub">Every business has a handful of levers that decide whether it does well. '
-                'They differ by industry, so a project list copied from elsewhere usually misses. Data and ML '
-                'earn their keep only when they change a decision that moves one of these levers, owned by '
-                'someone who reports the result.</div>', unsafe_allow_html=True)
+    hero(PAGES["levers"], ' style="font-size:30px"')
     keep(dict(lever_ind=INDUSTRIES[0], _lever_ind_last=INDUSTRIES[0]))
     ind = st.segmented_control("Industry", INDUSTRIES, key="lever_ind", label_visibility="collapsed",
                                on_change=_sticky, args=("lever_ind",)) or INDUSTRIES[0]
@@ -3527,11 +3517,7 @@ def lever_page():
 
 
 def pattern_page():
-    st.markdown('<div class="badge">Problem 2</div>'
-                '<div class="hero" style="font-size:30px">Improving the levers with data and ML</div>'
-                '<div class="hero-sub">Most valuable ML falls into a few patterns. Each answers a different '
-                'question, supports a different decision, and has its own classic trap. The library maps them '
-                'against the levers; the cases work six of them end to end.</div>', unsafe_allow_html=True)
+    hero(PAGES["patterns"], ' style="font-size:30px"')
     with st.container(border=True):
         card_head("Patterns against levers", "Orange: a worked case in this app. Grey: a common use of the same "
                                              "pattern.")
@@ -3695,8 +3681,7 @@ def main():
     st.markdown(
         '<div class="brand"><div class="brand-left"><div class="brand-tile">V</div><div>'
         '<div class="brand-word">The Value Case</div>'
-        '<div class="brand-sub">Machine learning that moves business measures: align to the levers that drive '
-        'value, then improve them with data and ML</div></div></div>'
+        f'<div class="brand-sub">{PAGES["tagline"]}</div></div></div>'
         '<div class="brand-right"><div><div class="brand-name">Conor Curley</div>'
         '<div class="brand-role">Head of Data &amp; Analytics</div></div>'
         '<div class="brand-links"><a href="https://www.linkedin.com/in/ccurleyds" target="_blank">LinkedIn</a>'

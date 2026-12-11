@@ -133,6 +133,26 @@ load the app retrains it. **Under the hood** lists what is cached.
   using the same models and content as the app. Run `python export_json.py` after changing either, and commit
   `web/data`. Importing `app.py` draws nothing (the page is drawn in `main()`, which only Streamlit runs), so the
   export can reuse its models.
+- `web/`: the static site (Next.js), described below.
+
+## The static site (`web/`)
+
+The front door: the overview, the levers and patterns pages, and each case as Frame → Act → Measure. It is plain
+HTML built from `web/data` (no server), and links each case to this app for the full build.
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # writes the static site to web/out
+```
+
+- `lib/data.ts`: reads `data/`, and formats money and glossary hovers the same way as the app.
+- `app/`: one file per page: `page.tsx` (start), `levers/`, `patterns/`, `cases/[slug]/` (one page per case).
+- `components/`: shared pieces. `Tabs.tsx` and `Nav.tsx` are the only code that runs in the browser.
+
+On Vercel, set the root directory to `ml-store/web` and `NEXT_PUBLIC_LAB_URL` to this app's address. The
+"See the full build" links stay hidden until it is set.
 
 ## Links into the app
 
