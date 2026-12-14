@@ -48,13 +48,13 @@ export function Finding({ text }: { text: string }) {
   );
 }
 
-export const Button = ({ href, children }: { href: string; children: React.ReactNode }) =>
+export const Button = ({ href, primary, children }: { href: string; primary?: boolean; children: React.ReactNode }) =>
   href.startsWith("http") ? (
-    <a className="button" href={href} target="_blank" rel="noreferrer">
+    <a className={primary ? "button primary" : "button"} href={href} target="_blank" rel="noreferrer">
       {children}
     </a>
   ) : (
-    <Link className="button" href={href}>
+    <Link className={primary ? "button primary" : "button"} href={href}>
       {children}
     </Link>
   );

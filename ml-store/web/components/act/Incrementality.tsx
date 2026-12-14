@@ -59,7 +59,7 @@ export default function Incrementality({ a }: { a: IncrementalityAct }) {
           <LineChart data={data} margin={{ top: 20, right: 16, left: 8, bottom: 8 }}>
             <CartesianGrid {...grid} />
             <XAxis type="number" dataKey="effect" domain={[0, "dataMax"]} {...axis} tickFormatter={(v) => pct(v, 1)}
-              label={{ value: "Bookings brand search really adds", position: "insideBottom", offset: -4, fill: C.text, fontSize: 12 }} />
+              label={{ value: "Bookings brand search adds", position: "insideBottom", offset: -4, fill: C.text, fontSize: 12 }} />
             <YAxis {...axis} tickFormatter={(v) => aud(v)} width={72} />
             <ReferenceArea x1={-a.hi} x2={-a.lo} fill={C.model} fillOpacity={0.12}
               label={{ value: "95% range", position: "insideTopLeft", fill: C.ink, fontSize: 12 }} />

@@ -1,17 +1,18 @@
 {
- "slug": "trips",
- "name": "Trips",
+ "slug": "trip-times",
+ "name": "Trip times",
  "industry": "Transportation",
  "task": "Regression with high-cardinality categories",
- "question": "Promise New York riders a trip time they can trust",
+ "question": "How long will a trip take, with a range you can plan staff around?",
  "why": "Riders cancel and complain when a trip runs longer than promised, and a cautious quote loses the booking. The promise is made before pickup, from the route and the clock alone; with 260 zones most routes have few trips, the classic case for target encoding. The same problem is a parcel delivery window or a contact-centre wait time.",
  "data": "NYC TLC yellow-taxi trip records: 800,000 January 2025 trips to train, 300,000 February trips to test, with the official taxi-zone lookup.",
  "synthetic": null,
+ "public": "Trip times are real NYC Taxi and Limousine Commission records. The cost of a late ride and the build and run costs are illustrative.",
  "practice": null,
  "brief": {
   "frame_finding": "Promise a time riders can trust. Quoting the median leaves about half of them waiting longer.",
   "measure_finding": "Run a two-week A/B test and count late rides, cancellations and support contacts.",
-  "lever": "Customer experience and cancellations",
+  "lever": "Plan and operate",
   "decision": "Which pickup-to-dropoff time the app promises the rider before the trip",
   "owner": "Head of Rider Product",
   "measure": "Rides 5+ minutes later than promised",
@@ -31,21 +32,21 @@
   "run": "Three small pipelines behind the quote service; retrained monthly"
  },
  "value": {
-  "value": 3491000,
-  "cur": "US$",
+  "value": 5411000,
+  "cur": "A$",
   "value_aud": 5411000,
   "value_sub": "fewer badly late rides than the lookup table",
   "measure_sub": "14.2% with the model vs 17.1%",
   "note": null,
   "assumptions": [
-   "A ride 5+ minutes later than promised costs US$3 (support, credits, riders who switch)",
+   "A ride 5+ minutes later than promised costs US$3, about A$4.65 at 1.55 (support, credits, riders who switch)",
    "40 million yellow-taxi rides a year",
    "Late-ride rates measured on 300,000 February 2025 test trips"
   ],
   "build": 150000,
   "run": 50000,
   "weeks": 10,
-  "payback_months": 0.5
+  "payback_months": 3.3
  },
  "steps": {
   "Data": "One row per trip: where it started and ended, when, and how long it took.",

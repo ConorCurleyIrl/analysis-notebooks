@@ -6,6 +6,11 @@ export default function Start() {
   return (
     <>
       <Hero page={P} />
+      <p className="hero-note">{site.pages.illustrative}</p>
+      <div className="cta-row">
+        <Button href={`/cases/${site.cases.find((c) => c.name === P.cta.case)!.slug}`} primary>{P.cta.label} →</Button>
+        <Button href="/levers">{P.cta.alt} →</Button>
+      </div>
       <div className="grid">
         {P.problems.map((p) => (
           <Card key={p.tag}>
@@ -38,6 +43,7 @@ export default function Start() {
           </Card>
         ))}
       </div>
+      <p className="note">{P.not_additive}</p>
 
       <Card title="How each case reads">
         <p className="problem">

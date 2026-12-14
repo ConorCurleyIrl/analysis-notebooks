@@ -63,8 +63,7 @@ def step_blurbs() -> dict:
 def value_at_stake(name: str, v: dict) -> dict:
     """The value strip: the same sums as app.value_strip, without drawing it."""
     build, run = C.BUILD_COST[name], C.RUN_COST[name]
-    net = v["value"] - run
-    months = build / net * 12 if net > 0 else None
+    months = C.payback_months(build, run, v["value"])
     fx = C.AUD_PER_USD if v["cur"] == "US$" else 1
     return dict(value=r(v["value"], -3), cur=v["cur"], value_aud=r(v["value"] * fx, -3),
                 value_sub=v["value_sub"], measure_sub=v["measure_sub"], note=v.get("note"),
@@ -193,11 +192,11 @@ CASES = {  # name: (train or load, value at stake, Act data)
     "Upsell": (app.fit_upsell, app.up_value, act_upsell),
     "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value),
     "Pricing": (app.fit_pricing, app.pr_value, act_pricing),
-    "Incrementality": (app.fit_incrementality, app.in_value, act_incrementality),
+    "Marketing": (app.fit_incrementality, app.in_value, act_incrementality),
     "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting),
-    "Trips": (app.fit_trips, app.tr_value, act_trips),
+    "Trip times": (app.fit_trips, app.tr_value, act_trips),
 }
-MEMBER_FIELDS = ["industry", "task", "question", "why", "data", "synthetic", "practice"]
+MEMBER_FIELDS = ["industry", "task", "question", "why", "data", "synthetic", "public", "practice"]
 
 
 def main():
@@ -235,7 +234,7 @@ def main():
                   for k, (q, dec, mb, t, sk, cs) in C.PATTERNS.items()],
         matrix=dict(columns=C.MATRIX_COLS,
                     cells=[dict(pattern=p, column=c, example=e, case=SLUG.get(e)) for (p, c), e in C.MATRIX.items()]),
-        glossary=C.GLOSSARY))
+        method_notes=C.METHOD_NOTES, glossary=C.GLOSSARY))
     print("Done. Commit web/data so the site builds from it.")
 
 

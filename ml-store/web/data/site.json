@@ -2,10 +2,20 @@
  "title": "The Value Case",
  "pages": {
   "tagline": "Machine learning that moves business measures: align to the levers that drive value, then improve them with data and ML",
+  "role": "AI & Data Leader · ex-Head of Data & Analytics",
+  "illustrative": "The data is illustrative, built to show the method so you can click through and see how each choice changes the answer.",
+  "data_footer": "Five cases use synthetic data and Trip times uses public NYC taxi records. Costs are illustrative.",
+  "about": "I built The Value Case to show how I approach data and ML work: pick the lever, change a decision, and measure it against a control. I'd welcome feedback, particularly from anyone who has had to defend an ML investment.",
   "start": {
-   "badge": "Head of Data & Analytics · Data strategy · AI/ML · Customer intelligence",
-   "hero": "Models are cheap. Valuable decisions aren't.",
-   "sub": "scikit-learn makes a good model an afternoon's work. Getting value from it means solving two problems, in order. This site works through both, with six common machine learning problems as worked cases.",
+   "badge": "Illustrative data · Summary for leaders · Full build for practitioners",
+   "hero": "Choosing the right lever, and proving ML moved it",
+   "sub": "I've seen plenty of ML projects deliver a good model and very little value, usually because the work wasn't tied to a lever that drives profit, or nobody measured whether it changed anything. This site works through both steps, with six business decisions you can click through.",
+   "cta": {
+    "case": "Marketing",
+    "label": "Start with the marketing case",
+    "alt": "Or see the eight levers first"
+   },
+   "not_additive": "Each case is valued on its own. The values are not additive: the Marketing and Forecasting cases both move the same marketing budget.",
    "problems": [
     {
      "tag": "Problem 1",
@@ -19,7 +29,7 @@
      "title": "Improve the levers with data and ML",
      "page": "patterns",
      "link": "ML patterns",
-     "body": "Most valuable ML falls into a few patterns: score and rank, who to treat, what a lever is worth, prove it worked, plan ahead, a number with a range. Each answers a different question and has its own trap."
+     "body": "Eight patterns come up again and again: score and rank, who to treat, what a lever is worth, prove it worked, plan ahead, a number with a range, group and recommend, and optimise a decision. Each answers a different question and has its own trap."
     }
    ],
    "cases_h": "Six worked cases, each on one lever"
@@ -32,13 +42,13 @@
    "rubric_h": "Six questions before any data is pulled",
    "rubric_cap": "An idea that fails one is fixed or dropped.",
    "portfolio_h": "Built and declined, by value and effort",
-   "portfolio_cap": "Top left first. Value a year on a log scale; declined ideas carry the value their sponsors claimed. Trips is converted from US$ at 1.55.",
+   "portfolio_cap": "Top left first. Value a year on a log scale; declined ideas carry the value their sponsors claimed.",
    "scoring": "Scoring rule: value a year × confidence that the measure can be read, ÷ weeks to build. A problem with no named owner or no measurable outcome scores zero, however interesting it is."
   },
   "patterns": {
    "badge": "Problem 2",
    "hero": "Improving the levers with data and ML",
-   "sub": "Most valuable ML falls into a few patterns. Each answers a different question, supports a different decision, and has its own classic trap. The library maps them against the levers; the cases work six of them end to end.",
+   "sub": "Most valuable ML falls into eight patterns. Each answers a different question, supports a different decision, and has its own classic trap. The library maps them against the levers; the cases work six of them end to end.",
    "matrix_cap": "Orange: a worked case. Grey: a common use of the same pattern.",
    "not_built": "A common pattern without a worked case yet. The method is the same as the others: a lever, a decision, an owner, a baseline and a test."
   }
@@ -49,8 +59,8 @@
    "name": "Upsell",
    "industry": "Logistics",
    "task": "Uplift modelling",
-   "question": "Which business customers will sign only if we call them?",
-   "lever": "Revenue from existing accounts",
+   "question": "Who should we call, based on who the call will actually change?",
+   "lever": "Grow value per customer",
    "decision": "Which business accounts the sales team calls in the next campaign, and how many",
    "owner": "Head of Business Sales",
    "baseline": "The usual propensity list: call the accounts most likely to buy",
@@ -63,8 +73,8 @@
    "name": "Lifetime value",
    "industry": "Health insurance",
    "task": "Customer lifetime value",
-   "question": "Know what each member is worth, and who is about to leave",
-   "lever": "Retention and lifetime margin",
+   "question": "Which customers are worth keeping, and who is about to leave?",
+   "lever": "Keep customers",
    "decision": "Which members get a retention call and a cover review before renewal",
    "owner": "Chief Customer Officer",
    "baseline": "An untargeted offer: the same budget spread evenly",
@@ -77,21 +87,21 @@
    "name": "Pricing",
    "industry": "Grocery",
    "task": "Price elasticity (double ML)",
-   "question": "How much can we change a price before shoppers walk?",
+   "question": "How far can a price move before customers walk?",
    "lever": "Price and margin",
    "decision": "The regular price of each product at the next price review, within a guardrail",
    "owner": "Chief Commercial Officer",
    "baseline": "Cost-plus pricing: today's markup rules",
-   "value": 3733000,
+   "value": 3745000,
    "cur": "A$",
-   "value_aud": 3733000
+   "value_aud": 3745000
   },
   {
-   "slug": "incrementality",
-   "name": "Incrementality",
+   "slug": "marketing",
+   "name": "Marketing",
    "industry": "Travel",
    "task": "Geo experiment, synthetic control",
-   "question": "How many bookings does brand-keyword search really add?",
+   "question": "How much does brand search add, compared with what the dashboard shows?",
    "lever": "Marketing efficiency",
    "decision": "How much to spend on brand-keyword search next year",
    "owner": "Chief Marketing Officer",
@@ -106,7 +116,7 @@
    "industry": "Travel",
    "task": "Driver-based planning forecast",
    "question": "What will our flight bookings and margin be next financial year, and what drives them?",
-   "lever": "Business performance: budgets, targets and the marketing plan",
+   "lever": "Plan and operate",
    "decision": "The FY27 bookings and margin plan, how the marketing and discount budget is split, and what each lever is expected to deliver",
    "owner": "CFO and CMO",
    "baseline": "Last year plus growth: one number, with no drivers behind it",
@@ -115,17 +125,17 @@
    "value_aud": 767000
   },
   {
-   "slug": "trips",
-   "name": "Trips",
+   "slug": "trip-times",
+   "name": "Trip times",
    "industry": "Transportation",
    "task": "Regression with high-cardinality categories",
-   "question": "Promise New York riders a trip time they can trust",
-   "lever": "Customer experience and cancellations",
+   "question": "How long will a trip take, with a range you can plan staff around?",
+   "lever": "Plan and operate",
    "decision": "Which pickup-to-dropoff time the app promises the rider before the trip",
    "owner": "Head of Rider Product",
    "baseline": "Last month's median time for the route: the lookup table most teams start with",
-   "value": 3491000,
-   "cur": "US$",
+   "value": 5411000,
+   "cur": "A$",
    "value_aud": 5411000
   }
  ],
@@ -134,20 +144,20 @@
    "name": "Upsell",
    "slug": "upsell",
    "status": "Built",
-   "lever": "Revenue from existing accounts",
+   "lever": "Grow value per customer",
    "value_aud": 247000,
    "weeks": 10,
-   "payback_months": 4.8,
-   "why": "Sales capacity is fixed, so the question is not who will buy but whose decision a call changes. Propensity lists look accurate and spend most calls on accounts that would sign anyway."
+   "payback_months": 7.8,
+   "why": "Sales capacity is fixed, so calls should go where they change the outcome. Propensity lists look accurate and spend most calls on accounts that would sign anyway."
   },
   {
    "name": "Lifetime value",
    "slug": "lifetime-value",
    "status": "Built",
-   "lever": "Retention and lifetime margin",
+   "lever": "Keep customers",
    "value_aud": 517000,
    "weeks": 12,
-   "payback_months": 2.4,
+   "payback_months": 5.4,
    "why": "A churn score alone sends the budget to members who cost the fund money. Pairing lapse risk with value points it at the members worth keeping."
   },
   {
@@ -155,39 +165,39 @@
    "slug": "pricing",
    "status": "Built",
    "lever": "Price and margin",
-   "value_aud": 3733000,
+   "value_aud": 3745000,
    "weeks": 10,
-   "payback_months": 0.4,
+   "payback_months": 3.4,
    "why": "Price touches every sale. A one-point error in elasticity moves the whole range's margin, so the effect has to be estimated, not inferred from a sales forecast."
   },
   {
-   "name": "Incrementality",
-   "slug": "incrementality",
+   "name": "Marketing",
+   "slug": "marketing",
    "status": "Built",
    "lever": "Marketing efficiency",
    "value_aud": 1412000,
    "weeks": 6,
-   "payback_months": 0.5,
+   "payback_months": 3.5,
    "why": "Brand search is a large, always-on line whose reported return no one has tested. The test also checks the Forecasting plan's paid-search estimate."
   },
   {
    "name": "Forecasting",
    "slug": "forecasting",
    "status": "Built",
-   "lever": "Business performance: budgets, targets and the marketing plan",
+   "lever": "Plan and operate",
    "value_aud": 767000,
    "weeks": 12,
-   "payback_months": 2.0,
+   "payback_months": 5.0,
    "why": "Rostering, pricing, budgets, the marketing calendar and targets all start from this forecast. Splitting it by driver turns one number into expectations each team can be held to."
   },
   {
-   "name": "Trips",
-   "slug": "trips",
+   "name": "Trip times",
+   "slug": "trip-times",
    "status": "Built",
-   "lever": "Customer experience and cancellations",
+   "lever": "Plan and operate",
    "value_aud": 5411000,
    "weeks": 10,
-   "payback_months": 0.5,
+   "payback_months": 3.3,
    "why": "A promise the rider can trust drives cancellations, complaints and repeat use. The same problem is a delivery window for a parcel carrier or a wait time for a contact centre."
   },
   {
@@ -204,7 +214,7 @@
    "name": "Real-time homepage personalisation",
    "slug": null,
    "status": "Declined",
-   "lever": "Conversion",
+   "lever": "Win customers",
    "value_aud": 250000,
    "weeks": 20,
    "payback_months": null,
@@ -214,7 +224,7 @@
    "name": "Risk-based pricing at the health fund",
    "slug": null,
    "status": "Declined",
-   "lever": "Margin",
+   "lever": "Price and margin",
    "value_aud": null,
    "weeks": 12,
    "payback_months": null,
@@ -228,7 +238,7 @@
    "value_aud": null,
    "weeks": 6,
    "payback_months": null,
-   "why": "No decision or owner attached. Segments that change no decision are a cost, not an asset."
+   "why": "No decision or owner was attached, so it was declined."
   }
  ],
  "aud_per_usd": 1.55,
@@ -246,7 +256,7 @@
    "name": "Win customers",
    "decisions": "Which channels and offers bring new customers, at what cost",
    "cases": [
-    "Incrementality"
+    "Marketing"
    ],
    "weights": {
     "Travel": 3,
@@ -330,7 +340,7 @@
    "decisions": "Forecasts, capacity, stock, rosters, delivery promises",
    "cases": [
     "Forecasting",
-    "Trips"
+    "Trip times"
    ],
    "weights": {
     "Travel": 3,
@@ -347,7 +357,7 @@
    "name": "Marketing efficiency",
    "decisions": "How the budget is split between channels and months",
    "cases": [
-    "Incrementality",
+    "Marketing",
     "Forecasting"
    ],
    "weights": {
@@ -379,12 +389,12 @@
   {
    "test": "Lever",
    "question": "Which business measure does it move?",
-   "why": "No lever, no project. Interesting is not a lever."
+   "why": "If no business measure moves, the project stops here."
   },
   {
    "test": "Decision",
    "question": "Which decision changes, how often, and who makes it?",
-   "why": "Frequent decisions compound; a model nobody acts on is worth nothing."
+   "why": "Frequent decisions add up, and a score only earns its keep when someone acts on it."
   },
   {
    "test": "Owner",
@@ -426,17 +436,17 @@
   {
    "trap": "Taking the platform's word",
    "detail": "Last-click credit counts customers who would have come anyway.",
-   "shown_in": "Incrementality"
+   "shown_in": "Marketing"
   },
   {
-   "trap": "No owner, no decision",
-   "detail": "Segments, dashboards and scores that change no decision are a cost, however polished.",
+   "trap": "No owner or decision",
+   "detail": "Segments, dashboards and scores that change no decision still cost money to build and maintain.",
    "shown_in": "Value levers: declined ideas"
   },
   {
    "trap": "One number, no range",
    "detail": "A single forecast hides risk; a plan needs the range and the drivers behind it.",
-   "shown_in": "Forecasting, Trips"
+   "shown_in": "Forecasting, Trip times"
   }
  ],
  "patterns": [
@@ -481,7 +491,7 @@
    "trap": "Before-and-after, or comparing groups that differ anyway",
    "sklearn": "RidgeCV with TimeSeriesSplit as a synthetic control; placebo tests",
    "cases": [
-    "Incrementality"
+    "Marketing"
    ]
   },
   {
@@ -503,7 +513,7 @@
    "trap": "Quoting the average when the decision needs a percentile",
    "sklearn": "HistGradientBoostingRegressor(loss='quantile'), TargetEncoder",
    "cases": [
-    "Trips"
+    "Trip times"
    ]
   },
   {
@@ -603,8 +613,8 @@
    {
     "pattern": "Prove it worked",
     "column": "Market",
-    "example": "Incrementality",
-    "case": "incrementality"
+    "example": "Marketing",
+    "case": "marketing"
    },
    {
     "pattern": "Prove it worked",
@@ -639,8 +649,8 @@
    {
     "pattern": "A number with a range",
     "column": "Operate",
-    "example": "Trips",
-    "case": "trips"
+    "example": "Trip times",
+    "case": "trip-times"
    },
    {
     "pattern": "A number with a range",
@@ -686,6 +696,14 @@
    }
   ]
  },
+ "method_notes": [
+  "Build cost: roughly one to one and a half people for the build weeks shown, at a blended A$1,500 to A$2,000 a day, plus data and cloud set-up.",
+  "Run cost: cloud, monitoring and about a day a month of upkeep.",
+  "Payback: 3 months to roll out and test, then the build cost ÷ (value a year − run cost).",
+  "Value is worked out from the model's own estimate. Where the data was built with a known answer, the value that answer gives is shown beside it.",
+  "Each case is valued on its own. The values are not additive: the Marketing and Forecasting cases both move the same marketing budget.",
+  "All values are in A$. Trip times costs are converted from US$ at 1.55."
+ ],
  "glossary": {
   "uplift": "The change a call or offer makes to someone's chance of acting: with it, minus without it.",
   "propensity list": "A list ranked by who is most likely to buy, whether or not contact changes their mind.",

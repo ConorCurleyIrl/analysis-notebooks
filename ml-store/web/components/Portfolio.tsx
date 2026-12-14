@@ -9,8 +9,8 @@ const y = (v: number) => T + (1 - (Math.log10(Math.max(v, FLOOR)) - Math.log10(8
 
 // Where each label sits, so they do not collide (as LABEL_POS in app.py)
 const POS: Record<string, [number, number, "start" | "middle" | "end"]> = {
-  Trips: [12, 4, "start"], Pricing: [-12, 4, "end"], Forecasting: [12, 0, "start"], "Lifetime value": [12, 8, "start"],
-  Upsell: [-12, 4, "end"], Incrementality: [0, -12, "middle"],
+  "Trip times": [12, 4, "start"], Pricing: [-12, 4, "end"], Forecasting: [12, 0, "start"], "Lifetime value": [12, 8, "start"],
+  Upsell: [-12, 4, "end"], Marketing: [0, -12, "middle"],
   "Real-time homepage personalisation": [-12, 4, "end"], "Gen-AI chatbot for booking changes": [12, 4, "start"],
 };
 

@@ -549,7 +549,7 @@ METHOD_NOTES = [
 DEFAULT_VALUES = {  # from a full run, so Start and Portfolio show numbers before a case is opened
     "Upsell": dict(value=247_000, cur="A$"), "Lifetime value": dict(value=517_000, cur="A$"),
     "Forecasting": dict(value=767_000, cur="A$"), "Trip times": dict(value=5_411_000, cur="A$"),
-    "Pricing": dict(value=3_733_000, cur="A$"), "Marketing": dict(value=1_412_000, cur="A$")}
+    "Pricing": dict(value=3_745_000, cur="A$"), "Marketing": dict(value=1_412_000, cur="A$")}
 
 DECLINED = [
     dict(name="Gen-AI chatbot for booking changes", lever="Cost to serve", value=400_000, weeks=16,

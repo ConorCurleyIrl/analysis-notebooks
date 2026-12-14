@@ -14,7 +14,8 @@ export type CaseData = {
   question: string;
   why: string;
   data: string;
-  synthetic: string;
+  synthetic: string | null;
+  public: string | null;
   practice: string;
   brief: Record<string, string>;
   value: {

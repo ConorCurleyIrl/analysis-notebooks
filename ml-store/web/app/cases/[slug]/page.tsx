@@ -14,7 +14,8 @@ export const generateStaticParams = () => site.cases.map((c) => ({ slug: c.slug 
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const c = getCase((await params).slug);
-  return { title: `${c.name} · ${site.title}`, description: c.question };
+  const title = `${c.name} · ${site.title}`;
+  return { title, description: c.question, openGraph: { title, description: c.question, type: "article" } };
 }
 
 /** The money at the top of each case: value a year against the baseline, the measure, payback and owner. */
@@ -47,6 +48,10 @@ function ValueStrip({ c }: { c: CaseData }) {
         </div>
         <ul>{v.assumptions.map((a) => <li key={a}><G text={a} /></li>)}</ul>
       </div>
+      <details className="method">
+        <summary>How these numbers are worked out</summary>
+        <ul>{site.method_notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      </details>
     </Card>
   );
 }
@@ -106,8 +111,12 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
       <h1 className="story-q">{c.question}</h1>
       <div className="story-why"><G text={c.why} /></div>
       <div className="story-data">{c.data}</div>
-      {c.synthetic && <div className="synth"><b>Synthetic data.</b> {c.synthetic}</div>}
-      {c.practice && <div className="practice"><b>From practice.</b> {c.practice}</div>}
+      {(c.synthetic || c.public) && (
+        <div className="synth">
+          <b>{c.synthetic ? "Illustrative data." : "Public data."}</b> {c.synthetic || c.public} {site.pages.illustrative}
+        </div>
+      )}
+      {c.practice && <div className="practice"><b>From experience.</b> {c.practice}</div>}
       <ValueStrip c={c} />
       <div style={{ marginTop: "1rem" }}>
         <Tabs

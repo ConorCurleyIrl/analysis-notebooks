@@ -7,7 +7,17 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const pixel = Pixelify_Sans({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-pixel" });
 
-export const metadata: Metadata = { title: site.title, description: site.pages.tagline };
+// Link previews (LinkedIn, Slack) need absolute image URLs. Vercel sets VERCEL_PROJECT_PRODUCTION_URL at build time.
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL
+  ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: site.title,
+  description: site.pages.start.hero,
+  openGraph: { title: site.title, description: site.pages.start.sub, type: "website", locale: "en_AU" },
+  twitter: { card: "summary_large_image" },
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -25,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="brand-right">
               <div>
                 <div className="brand-name">Conor Curley</div>
-                <div className="brand-role">Head of Data &amp; Analytics</div>
+                <div className="brand-role">{site.pages.role}</div>
               </div>
               <div className="brand-links">
                 <a href="https://www.linkedin.com/in/ccurleyds" target="_blank" rel="noreferrer">LinkedIn</a>
@@ -36,7 +46,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav cases={site.cases.map((c) => ({ slug: c.slug, name: c.name }))} />
           <main>{children}</main>
           <footer className="footer">
-            Synthetic data, illustrative costs.
+            {site.pages.about}{" "}
+            <a href="https://www.linkedin.com/in/ccurleyds" target="_blank" rel="noreferrer">LinkedIn</a>
+            {" · "}
+            <a href="https://github.com/ConorCurleyIrl" target="_blank" rel="noreferrer">GitHub</a>
+            <br />
+            {site.pages.data_footer}
             {LAB_URL && (
               <>
                 {" "}The full builds, with the scikit-learn code, are in the{" "}

@@ -27,13 +27,13 @@ code { color: var(--ink); font-size: 12.5px; }
 .brand { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
   background: var(--cream); border: 2px solid var(--outline); border-radius: 12px; box-shadow: 4px 4px 0 var(--shadow);
   padding: .85rem 1.2rem; margin-bottom: 1.1rem; }
-.brand-left { display: flex; align-items: center; gap: .85rem; }
+.brand-left { display: flex; align-items: center; gap: .85rem; flex: 1 1 320px; min-width: 0; }
 .brand-tile { width: 40px; height: 40px; background: var(--cone); border: 2px solid var(--outline); border-radius: 9px;
   box-shadow: 2px 2px 0 var(--outline); display: flex; align-items: center; justify-content: center;
   font-family: var(--pixel); font-weight: 700; color: white; font-size: 1.05rem; }
 .brand-word { font-family: var(--pixel); font-weight: 700; font-size: 1.65rem; line-height: 1; }
 .brand-sub { font-size: .86rem; color: var(--moss); margin-top: .2rem; }
-.brand-right { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+.brand-right { display: flex; align-items: center; gap: .9rem; flex: 0 0 auto; }
 .brand-name { font-weight: 700; text-align: right; }
 .brand-role { font-size: .82rem; color: var(--grey); text-align: right; }
 .brand-links a, .button { color: var(--ink); text-decoration: none; background: var(--paper); border: 2px solid var(--outline);
@@ -138,7 +138,16 @@ details summary { cursor: pointer; font-weight: 600; margin-top: .8rem; }
 .dot.on { background: var(--cone); }
 .lever.top .card-title { color: var(--accent); }
 
-.footer { margin-top: 2rem; font-size: 13px; color: var(--grey); }
+.footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--reed, #dfe3cf); font-size: 13px;
+  color: var(--grey); line-height: 1.6; }
+.hero-note { font-size: 14px; color: var(--moss); font-style: italic; margin: .6rem 0 0; }
+.cta-row { display: flex; flex-wrap: wrap; gap: .6rem; margin: .4rem 0 1.2rem; }
+.button.primary { background: var(--accent); color: white; }
+.button.primary:hover { background: var(--accent); filter: brightness(1.08); }
+.note { font-size: 13px; color: var(--moss); margin: .2rem 0 1rem; }
+.method { margin-top: .6rem; font-size: 13.5px; }
+.method summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.method ul { margin: .4rem 0 0 1.1rem; padding: 0; }
 
 /* Act steps */
 .act > * + * { margin-top: 1rem; }

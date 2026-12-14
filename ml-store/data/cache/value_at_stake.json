@@ -16,11 +16,19 @@
   "cur": "US$"
  },
  "Pricing": {
-  "value": 3733000.0,
+  "value": 3745000.0,
   "cur": "A$"
  },
  "Incrementality": {
   "value": 1412000.0,
+  "cur": "A$"
+ },
+ "Marketing": {
+  "value": 1412000.0,
+  "cur": "A$"
+ },
+ "Trip times": {
+  "value": 5411000.0,
   "cur": "A$"
  }
 }
