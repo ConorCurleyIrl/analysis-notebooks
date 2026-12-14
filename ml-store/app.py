@@ -12,7 +12,7 @@ Run with:  python app.py
      (starts Streamlit from this folder, so .streamlit/config.toml applies the
       PathSense theme), or  cd here && streamlit run app.py
 
-The Trips data is downloaded on first use into ./data/raw (about 120 MB); the
+The Trip times data is downloaded on first use into ./data/raw (about 120 MB); the
 synthetic datasets are committed in ./data/synthetic. Models are trained once and
 saved to ./data/cache with joblib, so the second visit to a tab is instant.
 Needs Python 3.12+ and scikit-learn 1.10+.
@@ -142,7 +142,10 @@ def disk_cached(name: str, build):
     """Train once, save with joblib, load on later runs (the article's 'train offline, load at start')."""
     path = CACHE / f"{name}-sklearn-{SK_VERSION}.joblib"
     if path.exists():
-        return joblib.load(path)
+        try:
+            return joblib.load(path)
+        except Exception:  # committed artefact from another numpy/pandas build: retrain rather than fail
+            pass
     t0 = time.perf_counter()
     obj = build()
     obj["fit_secs"] = time.perf_counter() - t0
@@ -182,8 +185,6 @@ def duck_note(df: pd.DataFrame, source: str):
 # --------------------------------------------------------------------------
 # Page setup and look
 # --------------------------------------------------------------------------
-st.set_page_config(page_title="The Value Case", page_icon="🟧", layout="wide", initial_sidebar_state="collapsed")
-
 # PathSense palette: a sage field, cream cards, olive ink and one traffic-cone orange accent.
 # Orange marks actions, focus and "your pick"; every other saturated colour encodes data.
 CONE = "#f54e00"          # marks and fills that carry no text
@@ -197,8 +198,7 @@ ALT = "#9a5cd6"           # a second model
 GOOD, BAD = "#3fb44f", "#e8483c"
 SEGMENT_COLORS = [MODEL, ALT, GOOD, "#f08a2c", "#2fb8c8", "#a8642c"]
 
-st.markdown(
-    f"""
+STYLE = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 html, body, [class*="css"] {{ font-family: Inter, "Segoe UI", system-ui, sans-serif; }}
@@ -210,14 +210,14 @@ html, body, [class*="css"] {{ font-family: Inter, "Segoe UI", system-ui, sans-se
 .brand {{ display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;
           background:{CREAM}; border:2px solid {OUTLINE}; border-radius:12px; box-shadow:4px 4px 0 {SHADOW};
           padding:.85rem 1.2rem; margin-bottom:1.1rem; }}
-.brand-left {{ display:flex; align-items:center; gap:.85rem; }}
+.brand-left {{ display:flex; align-items:center; gap:.85rem; flex:1 1 320px; min-width:0; }}
 .brand-tile {{ width:40px; height:40px; background:{CONE}; border:2px solid {OUTLINE}; border-radius:9px;
           box-shadow:2px 2px 0 {OUTLINE}; display:flex; align-items:center; justify-content:center;
           font-family:"Pixelify Sans",sans-serif; font-weight:700; color:white; font-size:1.05rem; }}
 .brand-word {{ font-family:"Pixelify Sans",sans-serif; font-weight:700; font-size:1.65rem; color:{INK};
           line-height:1; }}
 .brand-sub {{ font-size:.86rem; color:{MOSS}; margin-top:.2rem; }}
-.brand-right {{ display:flex; align-items:center; gap:.9rem; flex-wrap:wrap; }}
+.brand-right {{ display:flex; align-items:center; gap:.9rem; flex:0 0 auto; }}
 .brand-name {{ font-weight:700; color:{INK}; font-size:1rem; text-align:right; }}
 .brand-role {{ font-size:.82rem; color:{GREY}; text-align:right; }}
 .brand-links a {{ color:{INK} !important; text-decoration:none !important; background:{PAPER};
@@ -313,6 +313,10 @@ abbr[title] {{ text-decoration:underline dotted {ACCENT}; text-underline-offset:
 .step span {{ color:{MOSS}; font-size:13.5px; }}
 .hero {{ font-family:"Pixelify Sans",system-ui,sans-serif; font-size:34px; font-weight:700; color:{INK};
         line-height:1.2; margin-top:.3rem; }}
+.hero-note {{ font-size:14px; color:{MOSS}; margin:-.4rem 0 .9rem; font-style:italic; }}
+.site-footer {{ margin-top:2.5rem; padding-top:1rem; border-top:1px solid {REED}; font-size:13px;
+          color:{MOSS}; line-height:1.6; }}
+.site-footer a {{ color:{INK}; }}
 .hero-sub {{ font-size:17px; color:{MOSS}; max-width:640px; line-height:1.6; margin:.5rem 0 .9rem 0; }}
 .step-blurb {{ color:{MOSS}; font-size:14px; margin:.25rem 0 .8rem .2rem; }}
 .synth {{ background:{BLUSH}; color:{INK}; border-radius:9px; padding:.55rem .9rem; margin-bottom:.8rem;
@@ -334,6 +338,9 @@ code {{ color:{INK}; }}
 .stButton button {{ background:{PAPER}; color:{INK}; border:2px solid {OUTLINE}; border-radius:9px;
           box-shadow:0 3px 0 {OUTLINE}; font-weight:600; transition:transform .05s; }}
 .stButton button:hover {{ background:{OAT}; color:{INK}; border-color:{OUTLINE}; }}
+.stButton button[kind="primary"] {{ background:{ACCENT}; color:white; }}
+.stButton button[kind="primary"]:hover {{ background:{ACCENT}; color:white; filter:brightness(1.08); }}
+.stButton button[kind="primary"] p {{ color:white; }}
 .stButton button:active {{ transform:translateY(2px); box-shadow:0 1px 0 {OUTLINE}; }}
 .dots {{ margin:.25rem 0 .35rem 0; }}
 .dot {{ display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:4px; border:2px solid {OUTLINE}; background:{PAPER}; }}
@@ -343,9 +350,7 @@ code {{ color:{INK}; }}
 .ptable.matrix td:first-child, .ptable.matrix th:first-child {{ text-align:left; }}
 .problem {{ font-size:15px; color:{MOSS}; line-height:1.55; }}
 </style>
-""",
-    unsafe_allow_html=True,
-)
+"""
 
 PLOT_CFG = {"displayModeBar": False}
 DOCS = "https://scikit-learn.org/stable/modules/generated/{}.html"
@@ -431,567 +436,16 @@ def chips(tools):
                         for p, label in tools), unsafe_allow_html=True)
 
 
-# ==========================================================================
-# Walkthrough content: one entry per use case
-# ==========================================================================
-def T(path, label=None):
-    return path, label or path.rsplit(".", 1)[1]
-
-
-USE_CASES = {
-    "Forecasting": dict(
-        industry="Travel",
-        task="Driver-based planning forecast",
-        question="What will our flight bookings and margin be next financial year, and what drives them?",
-        why="The annual bookings forecast is an input to almost every other plan: contact-centre rosters, pricing, "
-            "budgets and targets, the marketing calendar, and how the business reacts when the market moves. A "
-            "single number cannot say why it will happen, so it cannot say what to do when it doesn't.",
-        data="Five financial years of daily flight bookings at TravelBooker, a fictional Australian online travel "
-             "agent, split into new, returning and recovered customers; paid search, brand and discount spend; "
-             "airfares; route openings and closures; the active customer base; hotel, insurance and car hire "
-             "attachments; and the FY27 plan inputs.",
-        synthetic="TravelBooker is a fictional online travel agent. Bookings are generated by "
-                  "make_synthetic_data.py; they are not any company's data.",
-        practice="A driver-based forecast is how Finance and Marketing agree a plan: each lever has an expected "
-                 "contribution, so when the year goes off plan the variance says which lever, or which market "
-                 "change, caused it. A good forecast lands within a few percent on the 12-month total; single "
-                 "months are noisier.",
-        tools=[T("sklearn.linear_model.PoissonRegressor"), T("sklearn.preprocessing.SplineTransformer"),
-               T("sklearn.compose.ColumnTransformer"), T("sklearn.preprocessing.FunctionTransformer"),
-               T("sklearn.model_selection.GridSearchCV"), T("sklearn.linear_model.Ridge"),
-               T("sklearn.ensemble.HistGradientBoostingRegressor"),
-               T("sklearn.metrics.mean_absolute_percentage_error")],
-        try_this=[
-            "On <b>Act</b>, cut brand by 50% and move it to paid search: bookings barely move this year, but "
-            "returning customers start to thin.",
-            "Raise <b>airfares</b> by 5 points and watch new customers fall faster than returning ones.",
-            "Turn off the <b>route changes</b> to see how much of FY27's growth depends on supply.",
-        ],
-        steps=[
-            ("Frame it", "Topline: FY27 flight bookings and margin by month. Seven questions build it: base, "
-                         "incremental from marketing and discounts, price pressure, supply, initiatives, "
-                         "attachments and margin."),
-            ("One additive model", "A <code>PoissonRegressor</code> per customer type, with periodic "
-                                   "<code>SplineTransformer</code> seasonality, log spend for diminishing returns, "
-                                   "brand carry-over, and fare and route elasticities. Additive on the log scale, "
-                                   "so the forecast splits exactly by driver."),
-            ("Backtest like a budget", "Plan FY24, FY25 and FY26 with only the years before each. Score the "
-                                       "12-month total, which is what the budget is set on, and each month."),
-            ("Check the accuracy", "Boosting on the additive model's residuals is the accuracy check: if it "
-                                   "helped a lot, the drivers would be missing something."),
-            ("Hand it on", "The bridge, the scenario planner and the monthly targets go to Finance, Marketing, "
-                           "Pricing and the contact centre."),
-        ],
-        code='''\
-drivers = make_column_transformer(
-    (SplineTransformer(n_knots=13, extrapolation="periodic"), ["doy"]),     # Q1 seasonality
-    (OneHotEncoder(drop="first"), ["dow", "sale"]),                          # Q1 calendar
-    ("passthrough", ["t", "public_holiday", "school_holidays", "pay_later"]),
-    (FunctionTransformer(np.log), ["active_customers_k"]),                   # Q1 customer base
-    (FunctionTransformer(np.log1p), ["paid_search_k", "discount_k"]),        # Q2 diminishing returns
-    (StandardScaler(with_mean=False), ["brand_adstock"]),                    # Q2 brand, with carry-over
-    (FunctionTransformer(np.log), ["fare_index", "route_index"]))            # Q3 price, Q4 supply
-models = {seg: make_pipeline(drivers, PoissonRegressor(solver="newton-cholesky")).fit(X, df[f"{seg}_bookings"])
-          for seg in ("new", "returning", "recovered")}
-
-# additive on the log scale: switch a driver off and the drop is exactly its contribution
-base = sum(m.predict(X_fy27.assign(paid_search_k=0, discount_k=0, brand_adstock=0)) for m in models.values())''',
-    ),
-    "Trips": dict(
-        industry="Transportation",
-        task="Regression with high-cardinality categories",
-        question="Promise New York riders a trip time they can trust",
-        why="Riders cancel and complain when a trip runs longer than promised, and a cautious quote loses the "
-            "booking. The promise is made before pickup, from the route and the clock alone; with 260 zones most "
-            "routes have few trips, the classic case for target encoding. The same problem is a parcel delivery "
-            "window or a contact-centre wait time.",
-        data="NYC TLC yellow-taxi trip records: 800,000 January 2025 trips to train, 300,000 February trips to "
-             "test, with the official taxi-zone lookup.",
-        tools=[T("sklearn.preprocessing.TargetEncoder"), T("sklearn.compose.ColumnTransformer"),
-               T("sklearn.ensemble.HistGradientBoostingRegressor", "HistGradientBoostingRegressor(loss='quantile')"),
-               T("sklearn.model_selection.KFold"), T("sklearn.model_selection.learning_curve"),
-               T("sklearn.model_selection.ShuffleSplit"), T("sklearn.dummy.DummyRegressor"),
-               T("sklearn.linear_model.RidgeCV"), T("sklearn.metrics.mean_pinball_loss"),
-               T("sklearn.metrics.mean_absolute_error")],
-        try_this=[
-            "Keep <b>Midtown Center → JFK Airport</b> and compare 4 a.m. with 4 p.m.: rush hour almost doubles "
-            "the ride.",
-            "Pick a rare route (two outer-borough zones): the January median has little data, the encoder borrows "
-            "strength from each zone.",
-            "Switch the day to Sunday and watch the afternoon peak flatten.",
-        ],
-        steps=[
-            ("Frame it", "Predict minutes from pickup zone, dropoff zone, hour and weekday. Distance is left out "
-                         "on purpose: at quote time it is not known exactly."),
-            ("Encode the route", "<code>TargetEncoder(target_type='continuous')</code> replaces each zone and "
-                                 "each zone pair with a shrunk mean duration, using internal "
-                                 "<code>KFold</code> cross-fitting so a row never sees its own target."),
-            ("Baseline", "January's median duration for the same zone pair, the obvious lookup table."),
-            ("Range, not just a number", "Three <code>HistGradientBoostingRegressor(loss='quantile')</code> "
-                                         "pipelines at 0.1, 0.5 and 0.9 give the quote and an 80% band."),
-            ("Test on the next month", "Train on January, test on February, exactly how a model would be "
-                                       "retrained and deployed."),
-        ],
-        code='''\
-encode = ColumnTransformer(
-    [("route", TargetEncoder(target_type="continuous",
-                             cv=KFold(5, shuffle=True)), ["pu", "do", "pair"])],
-    remainder="passthrough",                     # hour, weekday
+# All text, cases and assumptions live in content.py (pure data, shared with export_json.py)
+from content import (
+    AUD_PER_USD, BRIEF, BUILD_COST, BUILD_WEEKS, CASE_ORDER, DECLINED, DEFAULT_VALUES, GLOSSARY, INDUSTRIES,
+    LEVER_TREE, MATRIX, MATRIX_COLS, METHOD_NOTES, PAGES, PATTERNS, RUBRIC, RUN_COST, TRAPS, USE_CASES,
+    payback_months,
 )
-models = {q: make_pipeline(encode, HistGradientBoostingRegressor(
-                 loss="quantile", quantile=q, max_iter=300)).fit(X_jan, minutes_jan)
-          for q in (0.1, 0.5, 0.9)}
-
-baseline = X_feb.pair.map(jan.groupby("pair").minutes.median())
-mean_absolute_error(minutes_feb, models[0.5].predict(X_feb))''',
-    ),
-    "Lifetime value": dict(
-        industry="Health insurance",
-        task="Customer lifetime value",
-        question="Know what each member is worth, and who is about to leave",
-        why="A health fund earns its margin over years. Retention budgets go furthest on members who are both "
-            "valuable and at risk, and under community rating the most valuable members are rarely the oldest or "
-            "the most covered.",
-        data="60,000 synthetic private health insurance policies at 30 June 2025, generated in this repo to follow "
-             "the Australian market: hospital tiers, extras, excess, Lifetime Health Cover loading, the "
-             "income-tested rebate, about 8% of members lapsing a year and claims of about 80% of premium. No real "
-             "member's data.",
-        tools=[T("sklearn.ensemble.HistGradientBoostingRegressor", "HistGradientBoostingRegressor(loss='quantile')"),
-               T("sklearn.ensemble.HistGradientBoostingClassifier"), T("sklearn.inspection.permutation_importance"),
-               T("sklearn.linear_model.LogisticRegression"), T("sklearn.preprocessing.OneHotEncoder"),
-               T("sklearn.impute.SimpleImputer"), T("sklearn.compose.make_column_selector"),
-               T("sklearn.model_selection.RandomizedSearchCV"), T("sklearn.model_selection.StratifiedKFold"),
-               T("sklearn.dummy.DummyClassifier"), T("sklearn.feature_selection.mutual_info_classif"),
-               T("sklearn.calibration.calibration_curve"), T("sklearn.metrics.brier_score_loss"),
-               T("sklearn.metrics.r2_score")],
-        try_this=[
-            "Drag <b>age</b> from 35 to 75 on a Gold couple: same premium, but three-year value falls below zero "
-            "as expected claims rise. That is community rating.",
-            "Set <b>joined through</b> to Comparison site and the <b>price increase</b> to 6%: lapse risk "
-            "climbs and the member moves right on the grid.",
-            "Add one <b>complaint</b> to a valuable member: they move into the Protect corner.",
-        ],
-        steps=[
-            ("Frame it", "Two outcomes measured after the 30 June 2025 snapshot: did the member lapse within 12 "
-                         "months, and what was their margin over three years (premium less claims and expenses, "
-                         "discounted at 7% a year). No feature is measured after the snapshot."),
-            ("Raw categories", "<code>HistGradientBoostingClassifier</code> and <code>Regressor</code> with "
-                               "<code>categorical_features='from_dtype'</code> take cover tier, channel and state "
-                               "as pandas categories, with no encoding step."),
-            ("Baselines", "Lapse: <code>LogisticRegression</code> on <code>OneHotEncoder</code> categories, with "
-                          "<code>SimpleImputer</code> for members who skipped the NPS survey. Value: finance's rule "
-                          "of thumb, premium × 36 months × the portfolio margin."),
-            ("A range for value", "Quantile models at 0.1 and 0.9 around the mean model. One hospital stay can "
-                                  "wipe out years of margin, so a single number misleads."),
-            ("Explain and act", "<code>permutation_importance</code> on held-out members shows what drives each "
-                                "model; the value-risk grid turns two scores into four actions."),
-        ],
-        code='''\
-lapse = HistGradientBoostingClassifier(categorical_features="from_dtype")
-lapse.fit(X_train, lapsed_train)
-
-baseline = make_pipeline(
-    make_column_transformer(
-        (OneHotEncoder(handle_unknown="ignore"), make_column_selector(dtype_include="category")),
-        (make_pipeline(SimpleImputer(), StandardScaler()), make_column_selector(dtype_exclude="category"))),
-    LogisticRegression(max_iter=3000)).fit(X_train, lapsed_train)
-
-value = {q: HistGradientBoostingRegressor(loss="quantile", quantile=q,
-                                          categorical_features="from_dtype").fit(X_train, clv_train)
-         for q in (0.1, 0.9)}
-value["mean"] = HistGradientBoostingRegressor(categorical_features="from_dtype").fit(X_train, clv_train)
-
-permutation_importance(value["mean"], X_test, clv_test, scoring="r2", n_repeats=5)''',
-    ),
-    "Upsell": dict(
-        industry="Logistics",
-        task="Uplift modelling",
-        question="Which business customers will sign only if we call them?",
-        why="Ranking accounts by who is likely to buy spends calls on customers who would have signed anyway, and "
-            "some customers react badly to a sales call. Uplift modelling ranks by the change the call makes.",
-        data="50,000 synthetic small-business accounts of a national parcel carrier, generated in this repo. In "
-             "Q4 2025 half of them, chosen at random, were called and offered a contract with an Express bundle; "
-             "the outcome is whether they signed within 90 days. Being synthetic, every account's true uplift is "
-             "known.",
-        tools=[T("sklearn.ensemble.HistGradientBoostingClassifier"), T("sklearn.base.clone"),
-               T("sklearn.model_selection.train_test_split"), T("sklearn.model_selection.StratifiedKFold"),
-               T("sklearn.model_selection.cross_validate")],
-        try_this=[
-            "Slide <b>parcels per month</b> from 10 to 500: the call matters most between about 50 and 150, big "
-            "enough to care about price, small enough to have no contract yet.",
-            "Raise <b>support tickets</b> to 4: the uplift turns negative, a sleeping dog best left alone.",
-            "Raise the <b>cost per call</b>: the best campaign shrinks, and the response-model list loses money "
-            "long before the uplift list does.",
-        ],
-        steps=[
-            ("Frame it", "Not who will sign, but who will sign because we called. That is the difference between "
-                         "two outcomes, and only one of them is ever seen for each account."),
-            ("Use the experiment", "The call was randomised, so called and not-called accounts are comparable. "
-                                   "Without randomisation, uplift cannot be estimated honestly."),
-            ("Two models (T-learner)", "One <code>HistGradientBoostingClassifier</code> on called accounts and a "
-                                       "<code>clone</code> on the rest. Uplift is the difference of their "
-                                       "probabilities."),
-            ("The usual approach", "A response model ranks by the chance of signing when called. It is exactly the "
-                                   "first of those two models, and it finds the sure things, not the "
-                                   "persuadables."),
-            ("Evaluate as a campaign", "Uplift curves on held-out accounts: extra signings when the top x% are "
-                                       "called, measured from the randomised split, then turned into profit with "
-                                       "a margin per contract and a cost per call."),
-        ],
-        code='''\
-params = dict(categorical_features="from_dtype", max_leaf_nodes=15,
-              min_samples_leaf=100, learning_rate=0.05, max_iter=300)
-called = HistGradientBoostingClassifier(**params).fit(X_tr[t_tr], y_tr[t_tr])
-not_called = clone(called).fit(X_tr[~t_tr], y_tr[~t_tr])
-
-uplift = called.predict_proba(X_te)[:, 1] - not_called.predict_proba(X_te)[:, 1]
-response = called.predict_proba(X_te)[:, 1]          # the usual propensity list
-
-# extra signings if the top k accounts by score were called (randomised test set)
-o = np.argsort(-uplift)
-rate_called = np.cumsum(y_te[o] & t_te[o]) / np.cumsum(t_te[o])
-rate_not = np.cumsum(y_te[o] & ~t_te[o]) / np.cumsum(~t_te[o])
-extra = (rate_called - rate_not) * np.arange(1, len(o) + 1)''',
-    ),
-
-}
+from html import escape
 
 
-for _name, _practice in {
-    "Lifetime value": "Built a Customer 360: 4 million customers, 200+ indicators including lifecycle, RFM and "
-                      "value metrics. Earlier, CLTV models across 1M+ customers at PTSB.",
-    "Upsell": "Built upsell and churn propensity models at Sky Ireland, with a 20–30% sales lift in campaign periods.",
-}.items():
-    USE_CASES[_name]["practice"] = _practice
-USE_CASES["Lifetime value"]["synthetic"] = ("Members are generated by make_synthetic_data.py to follow the Australian "
-                                            "private health market. No real member's data.")
-USE_CASES["Upsell"]["synthetic"] = ("The parcel carrier, its accounts and the campaign are generated by "
-                                    "make_synthetic_data.py. No real customer's data.")
-
-
-# --------------------------------------------------------------------------
-# The executive brief: the decision, its owner, the measure, the value, and how it is proven after launch
-# --------------------------------------------------------------------------
-STORY_NEW = {
-    "Pricing": dict(
-        industry="Grocery",
-        task="Price elasticity (double ML)",
-        question="How much can we change a price before shoppers walk?",
-        why="Price is the strongest margin lever a retailer has, and the easiest to get wrong from data. Prices are "
-            "cut when demand is already high and set higher where shoppers spend more, so the history mixes the "
-            "effect of price with everything that drove it. A model that forecasts sales well can still get the "
-            "effect of price badly wrong.",
-        data="Two years of weekly unit sales for 48 products in six categories across 40 stores of Harvest Lane, a "
-             "fictional Australian grocery chain: shelf and regular prices, promotions and their depth, displays, "
-             "unit costs, a competitor price index, holidays and store affluence and size.",
-        synthetic="Harvest Lane is a fictional grocery chain. Sales are generated by make_synthetic_data.py with a "
-                  "known elasticity per product, so the estimates can be checked against the truth.",
-        tools=[T("sklearn.ensemble.HistGradientBoostingRegressor"), T("sklearn.model_selection.cross_val_predict"),
-               T("sklearn.model_selection.GroupKFold"), T("sklearn.linear_model.LinearRegression")],
-        try_this=[
-            "On <b>Model</b>, compare the predictive model's elasticities with the truth: accurate on sales, wrong "
-            "on price.",
-            "On <b>Act</b>, widen the guardrail to 20% and watch naive pricing lose margin on premium lines.",
-            "On <b>Predict</b>, pick a staple and raise its price 10%: volume barely moves.",
-        ],
-        steps=[
-            ("Frame it", "The decision is the regular price at each review. The number it needs is the elasticity: "
-                         "% change in units for a 1% change in price, by category and product."),
-            ("Name the confounders", "Everything that moves both price and demand: season, holidays, displays, "
-                                     "costs, competitor prices, the store."),
-            ("Cross-fit two models", "<code>HistGradientBoostingRegressor</code> predicts units and price from the "
-                                     "controls, out of fold with <code>GroupKFold</code> on weeks."),
-            ("Regress the residuals", "What is left of units against what is left of price. The slope is the "
-                                      "elasticity, with a standard error."),
-            ("Price inside a guardrail", "The margin-maximising price for each product, within ±5%, then a store "
-                                         "price test before the chain moves."),
-        ],
-        code='''\
-X = df[["store", "product", "woy", "holiday", "display", "cost_index", "competitor_index", ...]]
-boost = HistGradientBoostingRegressor(categorical_features="from_dtype")
-cv = GroupKFold(n_splits=3)                     # hold out whole weeks
-
-# double machine learning: remove what the controls explain from both units and price
-units_left = np.log1p(df.units) - cross_val_predict(boost, X, np.log1p(df.units), cv=cv, groups=df.week)
-price_left = np.log(df.price) - cross_val_predict(boost, X, np.log(df.price), cv=cv, groups=df.week)
-
-# the elasticity is the slope of one on the other
-elasticity = LinearRegression(fit_intercept=False).fit(price_left.to_frame(), units_left).coef_[0]''',
-    ),
-    "Incrementality": dict(
-        industry="Travel",
-        task="Geo experiment, synthetic control",
-        question="How many bookings does brand-keyword search really add?",
-        why="Ad platforms credit themselves with every booking that clicked an ad. For people searching our own "
-            "name, most would have booked anyway. Only switching the spend off somewhere, and comparing with what "
-            "would have happened, measures what it adds. The same method checks every lever in the Forecasting "
-            "plan.",
-        data="Daily bookings in 40 Australian regions at TravelBooker, a fictional online travel agent, from "
-             "October 2025 to April 2026, with brand-search spend and last-click credited bookings. From 2 March "
-             "2026, for eight weeks, brand-keyword search was off in 12 regions chosen at random within size bands.",
-        synthetic="TravelBooker is a fictional online travel agent. Regional bookings are generated by "
-                  "make_synthetic_data.py with a known effect of brand search (1.5% of bookings).",
-        tools=[T("sklearn.linear_model.RidgeCV"), T("sklearn.model_selection.TimeSeriesSplit")],
-        try_this=[
-            "On <b>Explore</b>, see the raw comparison say the treated regions booked more: a size difference, not "
-            "an effect.",
-            "On <b>Act</b>, set brand bidding kept to 0% and the margin to A$30: is the cut still right at the "
-            "pessimistic end?",
-            "On <b>Measure</b>, find the shortest test that would detect this effect with 18 regions.",
-        ],
-        steps=[
-            ("Design first", "Randomise regions within size bands, fix the length from a power analysis, and "
-                             "agree the decision each result leads to before the test starts."),
-            ("Learn the relationship", "<code>RidgeCV</code> predicts the treated regions' bookings from the "
-                                       "control regions on the months before the test, with "
-                                       "<code>TimeSeriesSplit</code> choosing the penalty."),
-            ("Predict the counterfactual", "Run the model through the test weeks: bookings the treated regions "
-                                           "would have had with brand search on."),
-            ("Test against noise", "Placebo tests: the same analysis on fake treated groups among the controls. "
-                                   "The real effect must stand out from them."),
-            ("Turn it into a budget", "Return per dollar measured, not claimed; the decision checked across the "
-                                      "estimate's range."),
-        ],
-        code='''\
-bookings = df.pivot(index="date", columns="region", values="bookings")
-y, X = np.log(bookings[treated].sum(axis=1)), np.log(bookings[controls])
-before = bookings.index < "2026-03-02"
-
-model = RidgeCV(alphas=np.logspace(-2, 3, 20), cv=TimeSeriesSplit(n_splits=5)).fit(X[before], y[before])
-counterfactual = np.exp(model.predict(X[~before]))
-effect = np.exp(y[~before]).sum() / counterfactual.sum() - 1
-
-# placebo: the same analysis on fake treated groups drawn from the controls
-placebo = [run(fake=rng.choice(controls, 12, replace=False)) for _ in range(120)]''',
-    ),
-}
-USE_CASES.update(STORY_NEW)
-
-CASE_ORDER = ["Upsell", "Lifetime value", "Pricing", "Incrementality", "Forecasting", "Trips"]
-BRIEF = {
-    "Upsell": dict(
-        frame_finding="Ask whose decision a call changes, not who will buy. That is what makes a call worth its cost.",
-        measure_finding="Keep 10% of every call list uncalled, chosen at random. The gap in signing rates is the value.",
-        lever="Revenue from existing accounts",
-        decision="Which business accounts the sales team calls in the next campaign, and how many",
-        owner="Head of Business Sales",
-        measure="Extra contracts per 100 calls, against a random hold-out",
-        baseline="The usual propensity list: call the accounts most likely to buy",
-        value="Margin on the contracts a call actually wins, less the cost of every call made",
-        chosen="Sales capacity is fixed, so the question is not who will buy but whose decision a call changes. "
-               "Propensity lists look accurate and spend most calls on accounts that would sign anyway.",
-        said_no="A bigger propensity model with more features: it would rank the same sure things higher.",
-        without_ml="Call the largest accounts first. Easy to explain; the profit curve shows what it leaves behind.",
-        llm="The question is causal and the evidence is a randomised campaign; a language model cannot estimate "
-            "that effect. It can draft the call brief once the list exists.",
-        risks="Uplift holds only for the offer that was tested. Sleeping dogs sign less when called, so the list "
-              "must leave them out.",
-        proof="Keep 10% of every call list uncalled, chosen at random. Value = signing rate of called accounts "
-              "minus that of the hold-out, times margin, less the cost of the calls.",
-        kpi="Extra contracts per 100 calls; campaign profit against the response-list plan",
-        leading="Calls connected and offers accepted in the first 14 days",
-        health="Arm-model AUC on the latest campaign; uplift still falling from the top decile to the bottom",
-        cadence="Readout two weeks after each campaign; quarterly review with Sales",
-        kill="Two campaigns in a row where extra contracts per call fall below the response list's",
-        run="Retrained after each campaign; scores pushed to the CRM call list",
-    ),
-    "Lifetime value": dict(
-        frame_finding="Spend the retention budget on members who are both valuable and likely to leave.",
-        measure_finding="Hold back 10% of the Protect list each renewal cycle and compare who stays.",
-        lever="Retention and lifetime margin",
-        decision="Which members get a retention call and a cover review before renewal",
-        owner="Chief Customer Officer",
-        measure="Value-weighted retention, against a random hold-out",
-        baseline="An untargeted offer: the same budget spread evenly",
-        value="Three-year value kept from members who would have left, less the cost of each offer",
-        chosen="A churn score alone sends the budget to members who cost the fund money. Pairing lapse risk with "
-               "value points it at the members worth keeping.",
-        said_no="Risk-based pricing: Australian health insurance is community rated, so it is not allowed.",
-        without_ml="Call everyone facing a large price rise. It reaches some of the right members and many of the "
-                   "wrong ones.",
-        llm="The inputs are tabular and the outcome is a lapse the fund can count; gradient boosting is cheaper "
-            "and auditable. A language model could help summarise call notes for the retention team.",
-        risks="Scores must not touch price, eligibility or claims. Older members score as low value, so the list "
-              "is checked by age band before use.",
-        proof="Hold back 10% of the Protect list each renewal cycle. Value = lapse rate of the hold-out minus that "
-              "of contacted members, times their expected three-year value, less offer cost.",
-        kpi="Value-weighted retention of the Protect group against the hold-out",
-        leading="Calls completed and cover reviews booked before the renewal date",
-        health="ROC AUC and calibration by age band and state each cycle; drift on price rise and app use",
-        cadence="Monthly during the renewal season; annual review with the Risk and Compliance committee",
-        kill="Hold-out lapse equal to contacted lapse for two cycles, or any use outside retention service",
-        run="Scored each renewal cycle; list delivered to the retention team queue",
-    ),
-    "Forecasting": dict(
-        frame_finding="The annual bookings forecast is an input to other decisions. Built from its drivers, it also "
-                      "says what each lever should deliver.",
-        measure_finding="Each month, compare actual against plan and split the gap by driver: which lever, or which "
-                        "market change, moved it.",
-        lever="Business performance: budgets, targets and the marketing plan",
-        decision="The FY27 bookings and margin plan, how the marketing and discount budget is split, and what each "
-                 "lever is expected to deliver",
-        owner="CFO and CMO",
-        measure="12-month bookings error, and contribution after marketing",
-        baseline="Last year plus growth: one number, with no drivers behind it",
-        value="A plan the business can steer by: targets per lever, a budget split that earns more, and variances "
-              "that say what to change",
-        chosen="Rostering, pricing, budgets, the marketing calendar and targets all start from this forecast. "
-               "Splitting it by driver turns one number into expectations each team can be held to.",
-        said_no="A forecast that is a black box. Gradient boosting is barely more accurate here and cannot be "
-                "split into drivers that add up, so Finance could not reconcile it.",
-        without_ml="Last year plus growth. It is the baseline here: fine in a calm year, silent on why.",
-        llm="Daily bookings with a planned calendar are a forecasting problem; a language model adds cost and no "
-            "accuracy. It can draft the monthly variance commentary from the bridge.",
-        risks="Lever effects estimated from history are correlated with each other and with the season. A spend "
-              "hold-out or regional test confirms them before large budget moves. Initiatives are assumptions.",
-        proof="Monthly plan-against-actual, split by driver. Before moving budget, a spend hold-out in some regions "
-              "tests the lever estimate.",
-        kpi="12-month bookings and margin against plan; contribution after marketing",
-        leading="Monthly bookings against plan by customer type; lever spend against plan",
-        health="Backtest error on the 12-month total; drift on fares, routes and spend inputs",
-        cadence="Monthly with Finance and Marketing; re-plan each quarter",
-        kill="Two quarters in which it does no better than last year plus growth on the 12-month total",
-        run="Retrained monthly with actuals; plan and bridge published to the finance planning tool",
-    ),
-    "Trips": dict(
-        frame_finding="Promise a time riders can trust. Quoting the median leaves about half of them waiting longer.",
-        measure_finding="Run a two-week A/B test and count late rides, cancellations and support contacts.",
-        lever="Customer experience and cancellations",
-        decision="Which pickup-to-dropoff time the app promises the rider before the trip",
-        owner="Head of Rider Product",
-        measure="Rides 5+ minutes later than promised",
-        baseline="Last month's median time for the route: the lookup table most teams start with",
-        value="Fewer badly late rides, each of which costs a support contact, a credit or a lost rider",
-        chosen="A promise the rider can trust drives cancellations, complaints and repeat use. The same problem is "
-               "a delivery window for a parcel carrier or a wait time for a contact centre.",
-        said_no="Live traffic and weather feeds in the first release: expensive to run, and the route and the "
-                "clock already explain most of the error.",
-        without_ml="The route median. It is the baseline here, and it is blind on routes with few trips.",
-        llm="The quote is a number made millions of times a day in milliseconds; a small tree model is the right "
-            "cost. A language model has no role in the quote.",
-        risks="Quoting the median means roughly half of riders wait longer than promised; the P90 is safer and "
-              "can look slow. Product chooses, with the trade-off in front of them.",
-        proof="A/B test: half of riders see the model's quote and half the lookup table, for two weeks. Measure "
-              "late rides, cancellations after the quote, and support contacts.",
-        kpi="Share of rides more than 5 minutes late; cancellations after the quote",
-        leading="Quote error by hour and borough, every day",
-        health="Range coverage by hour; drift on zones and the time of day",
-        cadence="Daily dashboard; monthly retrain review",
-        kill="Cancellations after the quote rise against the control arm",
-        run="Three small pipelines behind the quote service; retrained monthly",
-    ),
-}
-
-BRIEF_NEW = {
-    "Pricing": dict(
-        frame_finding="The number every price review needs is the elasticity. History gets it wrong because prices "
-                      "were set in response to demand.",
-        measure_finding="Before the chain moves, half the stores take the new prices for eight weeks; roll out by "
-                        "category where the test agrees.",
-        lever="Price and margin",
-        decision="The regular price of each product at the next price review, within a guardrail",
-        owner="Chief Commercial Officer",
-        measure="Gross margin per category, with volume held within agreed limits",
-        baseline="Cost-plus pricing: today's markup rules",
-        value="More margin from the same shelf, and fewer price moves that lose volume for nothing",
-        chosen="Price touches every sale. A one-point error in elasticity moves the whole range's margin, so the "
-               "effect has to be estimated, not inferred from a sales forecast.",
-        said_no="Dynamic, personalised pricing: the data to do it safely is not there, and shoppers punish it. "
-                "Regular prices reviewed quarterly first.",
-        without_ml="Cost-plus markups and gut feel per category. It is the baseline here; it leaves margin on "
-                   "inelastic staples and overprices elastic lines.",
-        llm="Elasticity is a causal estimate from numbers. A language model can draft the price-review pack, not "
-            "the price.",
-        risks="Cross-product effects (a cut on one snack steals from another) are not modelled; competitors may "
-              "react. Guardrails and the store test contain both.",
-        proof="A store price test: 20 stores take the new prices, 20 matched stores do not, for eight weeks. "
-              "Compare margin and units by category.",
-        kpi="Gross margin per category; units against the agreed floor",
-        leading="Weekly units in test stores against control stores",
-        health="Elasticity re-estimated each quarter; drift on costs and competitor prices",
-        cadence="Quarterly price review with the category managers",
-        kill="A test where margin in test stores is no better than control",
-        run="Elasticities refreshed each quarter; recommended prices loaded to the pricing tool for sign-off",
-    ),
-    "Incrementality": dict(
-        frame_finding="Reported return on brand search is a claim. Switching it off in random regions measures it.",
-        measure_finding="Keep a small always-on regional hold-out, and test the next lever (generic search) with a "
-                        "design sized in advance.",
-        lever="Marketing efficiency",
-        decision="How much to spend on brand-keyword search next year",
-        owner="Chief Marketing Officer",
-        measure="Incremental bookings per dollar, against the platform's reported return",
-        baseline="Last-click reporting: the ad platform's own numbers",
-        value="Spend moved from bookings that would have happened anyway to levers that add bookings",
-        chosen="Brand search is a large, always-on line whose reported return no one has tested. The test also "
-               "checks the Forecasting plan's paid-search estimate.",
-        said_no="Multi-touch attribution software: it reallocates credit among clicks and still cannot see what "
-                "would have happened without the ads.",
-        without_ml="A before-and-after comparison, or treated against control regions. Both are shown here, and "
-                   "both mislead.",
-        llm="This is experiment design and a counterfactual. A language model adds nothing to the read-out.",
-        risks="Competitors bidding on the brand name can take customers once we stop; keep defensive cover and "
-              "watch impression share. Spill-over between regions dilutes the effect.",
-        proof="The regional test itself: randomised, read against a counterfactual and placebo tests. Repeat after "
-              "the cut with an always-on hold-out.",
-        kpi="Incremental bookings and margin per dollar of brand search",
-        leading="Bookings in hold-out regions against their counterfactual, weekly",
-        health="Fit of the counterfactual before each test; placebo spread",
-        cadence="Each test read once at its planned end; quarterly with Finance",
-        kill="A re-test showing brand search returns more than a dollar per dollar",
-        run="The read-out runs for every regional test; results update the Forecasting plan's lever estimates",
-    ),
-}
-BRIEF.update(BRIEF_NEW)
-
-# Illustrative cost assumptions for the value strip and the portfolio (round numbers a CFO can challenge)
-BUILD_COST = {"Upsell": 90_000, "Lifetime value": 100_000, "Pricing": 110_000, "Incrementality": 60_000,
-              "Forecasting": 120_000, "Trips": 150_000}
-RUN_COST = {"Upsell": 20_000, "Lifetime value": 25_000, "Pricing": 25_000, "Incrementality": 20_000,
-            "Forecasting": 30_000, "Trips": 50_000}
-BUILD_WEEKS = {"Upsell": 10, "Lifetime value": 12, "Pricing": 10, "Incrementality": 6, "Forecasting": 12,
-               "Trips": 10}
-AUD_PER_USD = 1.55
 VALUE_FILE = CACHE / "value_at_stake.json"
-DEFAULT_VALUES = {  # from a full run, so Start and Portfolio show numbers before a case is opened
-    "Upsell": dict(value=247_000, cur="A$"), "Lifetime value": dict(value=517_000, cur="A$"),
-    "Forecasting": dict(value=767_000, cur="A$"), "Trips": dict(value=3_491_000, cur="US$"),
-    "Pricing": dict(value=3_733_000, cur="A$"), "Incrementality": dict(value=1_412_000, cur="A$")}
-
-DECLINED = [
-    dict(name="Gen-AI chatbot for booking changes", lever="Cost to serve", value=400_000, weeks=16,
-         why="No agreed measure of a good answer, and five fixable causes drive most contacts. Fix those first; "
-             "come back with one narrow, measurable task."),
-    dict(name="Real-time homepage personalisation", lever="Conversion", value=250_000, weeks=20,
-         why="At current traffic an A/B test takes a quarter to read. Rules for three segments get most of the "
-             "lift."),
-    dict(name="Risk-based pricing at the health fund", lever="Margin", value=0, weeks=12,
-         why="Not allowed: Australian private health insurance is community rated. The lapse model is limited to "
-             "retention service."),
-    dict(name="Customer segmentation refresh", lever="None named", value=0, weeks=6,
-         why="No decision or owner attached. Segments that change no decision are a cost, not an asset."),
-]
-
-
-GLOSSARY = {
-    "uplift": "The change a call or offer makes to someone's chance of acting: with it, minus without it.",
-    "propensity list": "A list ranked by who is most likely to buy, whether or not contact changes their mind.",
-    "response list": "The usual call list: accounts ranked by how likely they are to sign when called.",
-    "sleeping dogs": "Customers who become less likely to buy if they are contacted.",
-    "hold-out": "A random group deliberately left out (not called, or not used for training) to compare against.",
-    "A/B test": "Half of users, chosen at random, see the new version and half the old; then the two are compared.",
-    "P10–P90": "The range that 8 in 10 outcomes fall inside.",
-    "P90": "A value 90% of outcomes fall below: quote it and only 1 in 10 trips runs longer.",
-    "MAPE": "Mean absolute percentage error: how far off a forecast is on average, as a share of the actual.",
-    "ROC AUC": "How well a score ranks the people who act above those who don't: 0.5 is guessing, 1.0 is perfect.",
-    "community rated": "Australian health insurance rule: the same cover costs everyone the same premium, whatever "
-                       "their health or claims.",
-    "baseline": "What the business does today without the model. The model has to beat it.",
-    "payback": "Months until the value earned covers the cost to build.",
-    "drift": "When the data a live model sees moves away from the data it was trained on.",
-    "calibrated": "Predicted chances match what happens: of members given 10%, about 10% leave.",
-    "Protect": "Members who are both valuable and likely to leave. The retention budget goes here.",
-}
 
 
 def gloss(html: str) -> str:
@@ -1042,8 +496,11 @@ def story(name):
     meta = USE_CASES[name]
     lens_toggle()
     pro = lens() == "Practitioner"
-    if meta.get("synthetic"):
-        st.markdown(f'<div class="synth"><b>Synthetic data.</b> {meta["synthetic"]}</div>', unsafe_allow_html=True)
+    note = (("Illustrative data.", meta["synthetic"]) if meta.get("synthetic")
+            else ("Public data.", meta["public"]) if meta.get("public") else None)
+    if note:
+        st.markdown(f'<div class="synth"><b>{note[0]}</b> {note[1]} {PAGES["illustrative"]}</div>',
+                    unsafe_allow_html=True)
     with st.container(border=True):
         st.markdown(
             f'<div class="eyebrow">{meta["industry"]}<span class="task">{meta["task"]}</span></div>'
@@ -1051,7 +508,7 @@ def story(name):
             unsafe_allow_html=True)
         with st.expander("About this case: the data and background" + (", and what to try" if pro else "")):
             st.markdown(f'<div class="story-data"><b>Data.</b> {meta["data"]}</div>'
-                        + (f'<div class="practice"><b>From practice.</b> {meta["practice"]}</div>'
+                        + (f'<div class="practice"><b>From experience.</b> {meta["practice"]}</div>'
                            if meta.get("practice") else ""), unsafe_allow_html=True)
             if pro:
                 chips(meta["tools"])
@@ -1320,9 +777,9 @@ _OPT: dict = {}
 def cached_optimise(M, d):
     if "opt" not in _OPT:
         path = CACHE / f"fy-plan-optimiser-sklearn-{SK_VERSION}.joblib"
-        if path.exists():
+        try:
             _OPT["opt"] = joblib.load(path)
-        else:
+        except Exception:  # missing, or saved by another numpy/pandas build
             _OPT["opt"] = optimise_budget(M, d)
             joblib.dump(_OPT["opt"], path)
     return _OPT["opt"]
@@ -1701,7 +1158,7 @@ def tab_forecast():
         biggest = max(steps, key=lambda k: abs(steps[k]))
         finding(f"FY26 finished {fy26['bookings'].sum() / p_plan - 1:+.1%} against the plan set in June 2025. The "
                 f"biggest driver was {biggest.lower()} ({steps[biggest] / 1e3:+,.0f}k bookings): a variance the "
-                "business can act on, not just a miss.")
+                "business can act on, because it names the lever.")
         with st.container(border=True):
             card_head("FY26: from plan to actual, by driver",
                       "Each step swaps one input from its plan value to what actually happened. The axis does not "
@@ -1812,16 +1269,18 @@ def price_plan(base: pd.DataFrame, elasticity: pd.Series, guard: float) -> pd.Da
     grid = np.linspace(1 - guard / 100, 1 + guard / 100, 41)
     best = np.array([grid[np.argmax([(p * k - cc) * k ** ee for k in grid])] for p, cc, ee in zip(p0, c, e)])
     out = base.copy()
+    out["est"] = e
     out["change"] = best - 1
     out["new_price"] = p0 * best
     return out
 
 
-def margin_gain(plan: pd.DataFrame) -> pd.Series:
-    """What the plan really earns a year, judged with the true elasticity (known only because the data is synthetic)."""
+def margin_gain(plan: pd.DataFrame, judge: str = "truth") -> pd.Series:
+    """Margin a year from the plan: judged with the true elasticity (known only because the data is synthetic),
+    or with judge="est", the elasticity the plan was built on, as it would be outside a synthetic dataset."""
     k = plan["new_price"] / plan["price"]
     before = (plan["price"] - plan["cost"]) * plan["units"]
-    after = (plan["new_price"] - plan["cost"]) * plan["units"] * k ** plan["truth"]
+    after = (plan["new_price"] - plan["cost"]) * plan["units"] * k ** plan[judge]
     return after - before
 
 
@@ -2081,14 +1540,15 @@ def tab_pricing():
 
 def pr_value(D) -> dict:
     plan = price_plan(D["base"], D["prod"][DML_E], PR_GUARD)
-    gain = float(margin_gain(plan).sum())
-    naive = float(margin_gain(price_plan(D["base"], D["prod"][NAIVE_E], PR_GUARD)).sum())
+    est, true = float(margin_gain(plan, "est").sum()), float(margin_gain(plan).sum())
     return dict(
-        value=gain * PR_RANGE_SCALE, cur="A$", value_sub="more margin from one regular-price review, full range",
-        measure_sub=f"{aud(gain)} on these 48 products; naive elasticities {aud(naive)}",
+        value=est * PR_RANGE_SCALE, cur="A$",
+        value_sub=f"{aud(est)} on 48 products, about {aud(est * PR_RANGE_SCALE)} across the core range",
+        measure_sub=f"judged against the known elasticities: {aud(true)} on the 48 products",
         assumptions=[f"Regular prices move at most ±{PR_GUARD}% in a review",
                      f"48 modelled products are about a tenth of the core range priced this way ({PR_RANGE_SCALE:.0f}×)",
-                     "Judged with the true elasticities, known because the data is synthetic",
+                     f"Valued on the double ML elasticities; the known elasticities give {aud(true * PR_RANGE_SCALE)} "
+                     "across the range",
                      "Promotional prices and cross-product effects are out of scope"])
 
 
@@ -2100,6 +1560,7 @@ PR_RANGE_SCALE = 10
 # ==========================================================================
 MARGIN_PER_BOOKING = 47        # flight commission and fee plus attachments, from the Forecasting case
 DEFENSIVE_SHARE = 0.2          # brand bidding kept where competitors bid on our name
+IN_KNOWN = -0.015              # the effect make_synthetic_data.py builds in: brand search off costs 1.5% of bookings
 
 
 def geo_frame() -> pd.DataFrame:
@@ -2148,7 +1609,7 @@ def fit_incrementality():
     nat_day = float(d.groupby("date")["bookings"].sum().mean())
     spend_yr = float(before.groupby("date")["brand_search_spend_k"].sum().mean() * 365 * 1000)
     claimed = float(before["brand_search_last_click"].sum() / before["bookings"].sum())
-    fit_log()["Incrementality"] = (len(d), M["fit_secs"], "Synthetic TravelBooker regional test (this repo)")
+    fit_log()["Marketing"] = (len(d), M["fit_secs"], "Synthetic TravelBooker regional test (this repo)")
     return dict(d=d, W=W, T=T, C=C, pre=pre, M=M, sd=sd, days=days, test=test, nat_day=nat_day,
                 spend_yr=spend_yr, claimed=claimed,
                 p=float(np.mean(np.abs(M["placebo"][12]) >= abs(M["lift"]))),
@@ -2166,12 +1627,12 @@ def brand_case(D, lift: float, keep_share: float = DEFENSIVE_SHARE, margin: floa
 
 
 def tab_incrementality():
-    story("Incrementality")
+    story("Marketing")
     D = fit_incrementality()
-    value_strip("Incrementality", in_value(D))
+    value_strip("Marketing", in_value(D))
     d, W, M, pre = D["d"], D["W"], D["M"], D["pre"]
     keep(dict(in_keep=int(DEFENSIVE_SHARE * 100), in_margin=MARGIN_PER_BOOKING))
-    step = stepper("Incrementality", "in_step", {
+    step = stepper("Marketing", "in_step", {
         "Data": "Daily bookings in 40 regions for five months before the test and the eight test weeks.",
         "Explore": "What the ad platform claims, and what the raw comparison of regions suggests. Both mislead.",
         "Features": "The design is the feature: regions chosen at random within size bands, and a long "
@@ -2255,8 +1716,9 @@ def tab_incrementality():
         pre_err = float(np.mean(np.abs(M["cf"][pre] / M["act"][pre] - 1)))
         coef = pd.Series(M["model"].coef_, index=D["C"]).sort_values(ascending=False)
         finding(f"Learned on the before-period, the control regions predict the treated total to within "
-                f"{pre_err:.1%} a day. Synthetic control puts the effect at {lift:+.1%}; a simple "
-                f"difference-in-differences says {M['did']:+.1%}; the raw comparison said {M['naive']:+.0%}.")
+                f"{pre_err:.1%} a day. Against a known effect of {IN_KNOWN:+.1%}, synthetic control estimates "
+                f"{lift:+.1%}, a simple difference-in-differences {M['did']:+.1%} and the raw comparison "
+                f"{M['naive']:+.0%}.")
         kpis([("Synthetic control", f"{lift:+.1%}", "RidgeCV on control regions, log scale"),
               ("Difference-in-differences", f"{M['did']:+.1%}", "test ÷ before, treated against control"),
               ("Raw comparison", f"{M['naive']:+.0%}", "treated ÷ control, test weeks only"),
@@ -2282,18 +1744,23 @@ def tab_incrementality():
 
     elif step == "Evaluate":
         pl = M["placebo"][12]
-        finding(f"Across {len(pl)} fake tests, noise alone moved bookings by ±{D['sd']:.1%} (one standard "
-                f"deviation). The real test's {lift:+.1%} is beyond {np.mean(np.abs(pl) < abs(lift)):.0%} of them: "
-                f"95% interval {lo:+.1%} to {hi:+.1%}. Real, and small.")
+        finding(f"The data was built with a known effect: switching off brand search costs {-IN_KNOWN:.1%} of "
+                f"bookings. The test estimates {lift:+.1%}, with a 95% range of {lo:+.1%} to {hi:+.1%} that "
+                f"{'contains' if lo <= IN_KNOWN <= hi else 'misses'} it. Across {len(pl)} fake tests noise alone "
+                f"moved bookings by ±{D['sd']:.1%}, so the estimate is beyond "
+                f"{np.mean(np.abs(pl) < abs(lift)):.0%} of them. The raw comparison ({M['naive']:+.0%}) and "
+                f"last-click credit ({D['claimed']:.0%} of bookings) are far from the known answer.")
         with st.container(border=True):
-            card_head("The real effect against what noise produces", "Placebo tests: 12 control regions at a time "
+            card_head("This test against what noise produces", "Placebo tests: 12 control regions at a time "
                                                                      "treated as if switched off.")
             fig = go.Figure(go.Histogram(x=pl, nbinsx=30, marker_color="#c9cdb4", name="Fake tests"))
-            fig.add_vline(x=lift, line_color=CONE, line_width=3, annotation_text=f"real test {lift:+.1%}")
+            fig.add_vline(x=lift, line_color=CONE, line_width=3, annotation_text=f"this test {lift:+.1%}")
+            fig.add_vline(x=IN_KNOWN, line_color=INK, line_dash="dot", annotation_text=f"known {IN_KNOWN:+.1%}",
+                          annotation_position="bottom right")
             fig.update_xaxes(tickformat="+.0%")
             plot(style(fig, "Measured effect", "Fake tests", 340, legend=False))
-        st.caption("Because the data is synthetic, the truth is known: switching off brand search cost 1.5% of "
-                   "bookings. The estimate's interval contains it.")
+        st.caption("Outside a synthetic dataset the known answer is not available, which is why the placebo tests "
+                   "and the 95% range matter.")
 
     elif step == "Predict":
         lostb = float(M["cf"][~pre].sum() - M["act"][~pre].sum())
@@ -2342,14 +1809,14 @@ def tab_incrementality():
             fig.add_trace(marker(-lift, cs["net"], "Estimate"))
             fig.update_xaxes(tickformat=".1%")
             fig.update_yaxes(tickprefix="A$", tickformat="~s")
-            plot(style(fig, "Bookings brand search really adds", "Net value a year", 360))
+            plot(style(fig, "Bookings brand search adds", "Net value a year", 360))
         st.caption("Cut in steps: half the reduction first, re-read with the always-on regional hold-out, then the "
                    "rest. The Forecasting case's paid-search estimate is updated with this result.")
 
     elif step == "Deploy":
         model = M["model"]
         deploy_step(
-            "Incrementality", "geo-test", lambda X: np.exp(model.predict(np.log(X))),
+            "Marketing", "geo-test", lambda X: np.exp(model.predict(np.log(X))),
             W.loc[pre, D["C"]], W.loc[~pre, D["C"]], "the test weeks (control regions only)",
             [("Purpose", "The bookings the treated regions would have had: the counterfactual for any test of a "
                          "lever switched off by region"),
@@ -2381,7 +1848,7 @@ def tab_incrementality():
             plot(style(fig, "Test length (weeks)", "Smallest detectable effect", 340))
             st.caption("Next: generic search, where the effect is expected to be larger. Six regions for six weeks "
                        "would do; the business loses less while it learns.")
-    walkthrough("Incrementality", f"{len(d):,} synthetic region-days. Placebo tests re-run the whole analysis 120 "
+    walkthrough("Marketing", f"{len(d):,} synthetic region-days. Placebo tests re-run the whole analysis 120 "
                                   "times for each design.")
 
 
@@ -2390,8 +1857,11 @@ def in_value(D) -> dict:
     lo, hi = D["ci"]
     return dict(
         value=cs["net"], cur="A$", value_sub="a year from cutting brand-keyword search to defensive cover",
-        measure_sub=f"measured effect {D['M']['lift']:+.1%} of bookings (95% {lo:+.1%} to {hi:+.1%})",
-        assumptions=[f"Margin per booking A${MARGIN_PER_BOOKING} (flights and attachments, Forecasting case)",
+        measure_sub=f"estimated effect {D['M']['lift']:+.1%} of bookings (95% {lo:+.1%} to {hi:+.1%}); "
+                    f"known effect {IN_KNOWN:+.1%}",
+        assumptions=[f"Valued on the test's estimate; the known effect gives {aud(brand_case(D, IN_KNOWN)['net'])} "
+                     "a year",
+                     f"Margin per booking A${MARGIN_PER_BOOKING} (flights and attachments, Forecasting case)",
                      f"{DEFENSIVE_SHARE:.0%} of brand bidding kept where competitors bid on the name",
                      f"Brand search spend {aud(D['spend_yr'])} a year; effect scales linearly with the cut",
                      "No spill-over between regions; national bookings as in the test period"])
@@ -2477,7 +1947,7 @@ def fit_trips():
     shrink = raw.join(pd.Series(enc.encodings_[2], index=enc.categories_[2], name="encoded"), how="inner")
     shrink = shrink.sample(min(len(shrink), 6000), random_state=0)
     inside = (y >= preds[0.1]) & (y <= preds[0.9])
-    fit_log()["Trips"] = (len(jan) + len(feb), M["fit_secs"], "NYC TLC yellow taxi, Jan 2025 train, Feb 2025 test")
+    fit_log()["Trip times"] = (len(jan) + len(feb), M["fit_secs"], "NYC TLC yellow taxi, Jan 2025 train, Feb 2025 test")
     return dict(models=M["models"], zones=zones, jan=jan, jan_counts=jan_counts, by_hour=by_hour,
                 mae=mean_absolute_error(y, preds[0.5]), mae_base=mean_absolute_error(y, base),
                 coverage=float(inside.mean()), pu_means=pu_means,
@@ -2488,14 +1958,14 @@ def fit_trips():
 
 
 def tab_trips():
-    story("Trips")
+    story("Trip times")
     D = fit_trips()
-    value_strip("Trips", tr_value(D))
+    value_strip("Trip times", tr_value(D))
     zones, jan = D["zones"], D["jan"]
     label = {int(r.LocationID): f"{r.Zone} ({r.Borough})" for r in zones.itertuples()}
     ids = sorted(label, key=lambda k: label[k])
     keep(dict(tr_pu=161, tr_do=132, tr_dow="Tue", tr_hour=16))
-    step = stepper("Trips", "tr_step", {
+    step = stepper("Trip times", "tr_step", {
         "Data": "One row per trip: where it started and ended, when, and how long it took.",
         "Explore": "Rush hour doubles some rides, and most routes have only a handful of trips.",
         "Features": "Encode 260 zones and tens of thousands of routes without leaking each trip's own time.",
@@ -2560,7 +2030,7 @@ def tab_trips():
             st.markdown(
                 "- **Quote-time features only:** pickup zone, dropoff zone, route, hour and weekday.\n"
                 "- **A route feature:** pickup and dropoff joined into one category, so the model can learn "
-                "routes, not just zones.\n"
+                "routes as well as zones.\n"
                 "- **Target encoding with cross-fitting:** each zone and route becomes a shrunk mean trip time; "
                 "internal `KFold` means no trip sees its own duration.\n"
                 "- **Next-month test:** train on January, test on February, as it would be deployed.\n"
@@ -2708,7 +2178,7 @@ def tab_trips():
     elif step == "Deploy":
         p50 = D["models"][0.5]
         deploy_step(
-            "Trips", "trips", lambda X: p50.predict(X[TRIP_FEATS]), jan[TRIP_FEATS], D["feb"][TRIP_FEATS],
+            "Trip times", "trips", lambda X: p50.predict(X[TRIP_FEATS]), jan[TRIP_FEATS], D["feb"][TRIP_FEATS],
             "February's trips",
             [("Purpose", "Quote a ride time, and its 80% range, before pickup"),
              ("Model", "TargetEncoder on zones and routes + HistGradientBoostingRegressor(loss='quantile'), "
@@ -2732,7 +2202,7 @@ def tab_trips():
               ("Riders per arm", f"{n:,.0f}", "to detect it with 95% confidence and 80% power"),
               ("Time to read", f"{max(1, np.ceil(2 * n / (TRIPS_A_YEAR / 365))):.0f} day(s)",
                "at New York volume; run two weeks to cover every weekday")])
-    walkthrough("Trips", "800,000 January 2025 trips (of 3.5 million) for training and 300,000 February trips for "
+    walkthrough("Trip times", "800,000 January 2025 trips (of 3.5 million) for training and 300,000 February trips for "
                          "testing. Source: NYC Taxi and Limousine Commission trip records.")
 
 
@@ -2934,10 +2404,8 @@ def value_strip(name: str, v: dict):
     """The money at the top of each case: value a year against the baseline, the measure, payback and owner."""
     build, run = BUILD_COST[name], RUN_COST[name]
     cur = v["cur"]
-    net = v["value"] - run
-    months = build / net * 12 if net > 0 else None
-    pay = ("not on these numbers" if months is None else "under a month" if months < 1
-           else f"{months:.0f} month{'' if round(months) == 1 else 's'}")
+    months = payback_months(build, run, v["value"])
+    pay = "not on these numbers" if months is None else f"{months:.0f} month{'' if round(months) == 1 else 's'}"
     rec = dict(value=round(float(v["value"]), -3), cur=cur)
     saved = json.loads(VALUE_FILE.read_text()) if VALUE_FILE.exists() else {}
     if saved.get(name) != rec:
@@ -2963,6 +2431,8 @@ def value_strip(name: str, v: dict):
         st.markdown('<div class="assume"><div class="assume-h">Assumptions <span>· measured on data the models never '
                     f'saw; costs are illustrative and open to challenge</span></div><ul>{items}</ul></div>',
                     unsafe_allow_html=True)
+        with st.expander("How these numbers are worked out"):
+            st.markdown("\n".join(f"- {x}" for x in METHOD_NOTES))
 
 
 LATE_MIN, LATE_COST_USD, TRIPS_A_YEAR = 5, 3.0, 40e6
@@ -2973,12 +2443,12 @@ def tr_value(D) -> dict:
     late = {k: float(np.mean(y > v + LATE_MIN)) for k, v in q.items()}
     m, b = late["Model median (P50)"], late["January route median"]
     return dict(
-        value=(b - m) * TRIPS_A_YEAR * LATE_COST_USD, cur="US$", value_sub="fewer badly late rides than the lookup "
-                                                                        "table",
+        value=(b - m) * TRIPS_A_YEAR * LATE_COST_USD * AUD_PER_USD, cur="A$",
+        value_sub="fewer badly late rides than the lookup table",
         measure=f"Rides {LATE_MIN}+ min late", measure_sub=f"{m:.1%} with the model vs {b:.1%}",
         baseline="Last month's route median", baseline_sub="the lookup-table quote",
-        assumptions=[f"A ride {LATE_MIN}+ minutes later than promised costs US${LATE_COST_USD:.0f} (support, "
-                     "credits, riders who switch)",
+        assumptions=[f"A ride {LATE_MIN}+ minutes later than promised costs US${LATE_COST_USD:.0f}, about "
+                     f"A${LATE_COST_USD * AUD_PER_USD:.2f} at {AUD_PER_USD} (support, credits, riders who switch)",
                      f"{TRIPS_A_YEAR / 1e6:.0f} million yellow-taxi rides a year",
                      f"Late-ride rates measured on {len(y):,} February 2025 test trips"])
 
@@ -3924,29 +3394,28 @@ def _goto(name):
     st.session_state["desk_tab"] = st.session_state["_desk_tab_last"] = name
 
 
+def hero(page: dict, size: str = ""):
+    st.markdown(f'<div class="badge">{escape(page["badge"])}</div>'
+                f'<div class="hero"{size}>{escape(page["hero"])}</div>'
+                f'<div class="hero-sub">{escape(page["sub"])}</div>', unsafe_allow_html=True)
+    if page.get("cta"):
+        st.markdown(f'<div class="hero-note">{escape(PAGES["illustrative"])}</div>', unsafe_allow_html=True)
+
+
 def tab_start():
-    st.markdown(
-        '<div class="badge">Head of Data &amp; Analytics · Data strategy · AI/ML · Customer intelligence</div>'
-        '<div class="hero">Models are cheap. Valuable decisions aren\'t.</div>'
-        '<div class="hero-sub">scikit-learn makes a good model an afternoon\'s work. Getting value from it means '
-        'solving two problems, in order. This site works through both, with six common machine learning problems '
-        'as worked cases.</div>', unsafe_allow_html=True)
-    left, right = st.columns(2)
-    for col, (tag, title, body, target) in zip((left, right), (
-            ("Problem 1", "Align to the levers that drive value",
-             "Every business has a handful of levers: win, keep and grow customers, price, and the costs of "
-             "serving, operating, marketing and risk. They weigh differently by industry. Choose the few problems "
-             "where a better decision moves one of them, with an owner, a baseline and a way to prove it.",
-             "1 · Value levers"),
-            ("Problem 2", "Improve the levers with data and ML",
-             "Most valuable ML falls into a few patterns: score and rank, who to treat, what a lever is worth, "
-             "prove it worked, plan ahead, a number with a range. Each answers a different question and has its "
-             "own trap.", "2 · ML patterns"))):
+    P = PAGES["start"]
+    hero(P)
+    with st.container(horizontal=True):
+        st.button(f'{P["cta"]["label"]} →', key="go_cta", type="primary", on_click=_goto, args=(P["cta"]["case"],))
+        st.button(f'{P["cta"]["alt"]} →', key="go_cta_levers", on_click=_goto, args=("1 · Value levers",))
+    targets = {"levers": "1 · Value levers", "patterns": "2 · ML patterns"}
+    for col, (tag, title, body, target) in zip(st.columns(2), [
+            (x["tag"], x["title"], x["body"], targets[x["page"]]) for x in P["problems"]]):
         with col, st.container(border=True):
             st.markdown(f'<div class="eyebrow">{tag}</div><div class="card-title" style="font-size:19px;'
                         f'margin:.2rem 0">{title}</div><div class="problem">{body}</div>', unsafe_allow_html=True)
             st.button(f"{target.split(' · ')[1]} →", key=f"go_{tag}", on_click=_goto, args=(target,))
-    st.markdown('<div class="section-h">Six worked cases, each on one lever</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="section-h">{P["cases_h"]}</div>', unsafe_allow_html=True)
     vals = saved_values()
     for row in (CASE_ORDER[:2], CASE_ORDER[2:4], CASE_ORDER[4:]):
         for col, name in zip(st.columns(2), row):
@@ -3962,6 +3431,7 @@ def tab_start():
                     + card_rows([("Decision", b["decision"]), ("Value", f'<b class="worth">{worth}</b>'),
                                  ("Owner", b["owner"])]), unsafe_allow_html=True)
                 st.button(f"Open {name} →", key=f"go_{name}", on_click=_goto, args=(name,))
+    st.caption(P["not_additive"])
     left, right = st.columns(2)
     with left, st.container(border=True):
         card_head("Two ways to read each case")
@@ -3983,11 +3453,10 @@ def portfolio_rows() -> pd.DataFrame:
     for name in CASE_ORDER:
         rec = vals.get(name)
         v = in_aud(rec) if rec else np.nan
-        fx = AUD_PER_USD if name == "Trips" else 1
-        net = v - RUN_COST[name] * fx
+        pay = payback_months(BUILD_COST[name], RUN_COST[name], v) if rec else None
         rows.append(dict(Idea=USE_CASES[name]["question"], Status="Built", Lever=BRIEF[name]["lever"],
                          Value=v, Weeks=BUILD_WEEKS[name],
-                         Payback=BUILD_COST[name] * fx / net * 12 if net > 0 else np.nan,
+                         Payback=np.nan if pay is None else pay,
                          Why=BRIEF[name]["chosen"], short=name,
                          Shown=(f"{money(rec['value'], rec['cur'])} ({money(v)})" if rec and rec["cur"] != "A$"
                                 else money(v) if rec else "")))
@@ -3998,17 +3467,15 @@ def portfolio_rows() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-LABEL_POS = {"Trips": "middle right", "Pricing": "middle left", "Forecasting": "middle right",
-             "Lifetime value": "bottom center", "Upsell": "middle left", "Incrementality": "top center",
+LABEL_POS = {"Trip times": "middle right", "Pricing": "middle left", "Forecasting": "middle right",
+             "Lifetime value": "bottom center", "Upsell": "middle left", "Marketing": "top center",
              "Real-time homepage personalisation": "top left", "Gen-AI chatbot for booking changes": "bottom center"}
 
 
 def portfolio_view():
     t = portfolio_rows()
     with st.container(border=True):
-        card_head("Built and declined, by value and effort", "Top left first. Value a year on a log scale; declined "
-                                                             "ideas carry the value their sponsors claimed. Trips "
-                                                             "is converted from US$ at 1.55.")
+        card_head(PAGES["levers"]["portfolio_h"], PAGES["levers"]["portfolio_cap"])
         fig = go.Figure()
         floor = 12_000
         for status, color, symbol in (("Built", CONE, "square"), ("Declined", "#9aa08c", "circle-open")):
@@ -4035,122 +3502,9 @@ def portfolio_view():
                    "problem with no named owner or no measurable outcome scores zero, however interesting it is.")
 
 
-# ==========================================================================
-# PROBLEM 1 (value levers) and PROBLEM 2 (ML patterns)
-# ==========================================================================
-INDUSTRIES = ["Travel", "Health insurance", "Logistics", "Grocery", "Ride-hailing"]
-LEVER_TREE = [  # key, group, name, the decisions that move it, cases, weight 1-3 by industry, why it matters there
-    ("acquire", "Revenue", "Win customers", "Which channels and offers bring new customers, at what cost",
-     ["Incrementality"], (3, 2, 2, 1, 3),
-     "Travel: most customers shop around every trip. Grocery: location decides most of it."),
-    ("keep", "Revenue", "Keep customers", "Who gets a save offer, and when", ["Lifetime value"], (2, 3, 2, 2, 2),
-     "Health insurance: a lapse loses years of premium; acquisition is costly and regulated."),
-    ("grow", "Revenue", "Grow value per customer", "What to offer each customer next, and who to call",
-     ["Upsell"], (2, 2, 3, 2, 1), "Logistics: a casual-rate shipper on contract is worth several times more."),
-    ("price", "Revenue", "Price and margin", "Regular prices, promotions, discounts", ["Pricing"], (2, 1, 2, 3, 3),
-     "Grocery: thin margins on huge volume, so a point of price is most of the profit. Health insurance: "
-     "premiums are community rated, so this lever is mostly closed."),
-    ("serve", "Cost", "Cost to serve", "Staffing, self-service, contact routing", [], (2, 3, 2, 1, 2),
-     "Health insurance: claims and contact centres are the biggest controllable cost."),
-    ("operate", "Cost", "Plan and operate", "Forecasts, capacity, stock, rosters, delivery promises",
-     ["Forecasting", "Trips"], (3, 2, 3, 3, 3),
-     "Logistics and ride-hailing: capacity is the product. Travel: every plan starts from the bookings forecast."),
-    ("market", "Cost", "Marketing efficiency", "How the budget is split between channels and months",
-     ["Incrementality", "Forecasting"], (3, 1, 1, 2, 2),
-     "Travel: paid search is often the largest cost after people."),
-    ("risk", "Cost", "Risk and loss", "Fraud checks, credit limits, claims review", [], (2, 3, 2, 1, 2),
-     "Health insurance: claims integrity. Ride-hailing: payment fraud and safety."),
-]
-RUBRIC = [
-    ("Lever", "Which business measure does it move?", "No lever, no project. Interesting is not a lever."),
-    ("Decision", "Which decision changes, how often, and who makes it?", "Frequent decisions compound; a model "
-                                                                         "nobody acts on is worth nothing."),
-    ("Owner", "Which executive owns the measure and will act?", "The owner sets the threshold and signs off the "
-                                                                "trade-offs."),
-    ("Baseline", "What happens today without it?", "Value is the gap to the baseline, never the model's accuracy."),
-    ("Measurability", "Can the gain be proven against a control?", "If it cannot be measured it cannot be "
-                                                                   "defended at budget time."),
-    ("Readiness", "Is the data there, and can the output reach the decision?", "Foundations first when they are "
-                                                                                "missing; say so."),
-]
-TRAPS = [
-    ("Accuracy is not value", "A model 95% accurate at a decision nobody makes is worth nothing. Value is the gap "
-                              "to the baseline on the owner's measure.", "Every case's value strip"),
-    ("Predicting the wrong thing", "Who is likely to buy is not who a call will change. Propensity lists pay for "
-                                   "sure things and wake sleeping dogs.", "Upsell"),
-    ("Correlation sold as cause", "History mixes a lever's effect with whatever drove it. Prices cut in peaks look "
-                                  "more powerful than they are.", "Pricing"),
-    ("Taking the platform's word", "Last-click credit counts customers who would have come anyway.",
-     "Incrementality"),
-    ("No owner, no decision", "Segments, dashboards and scores that change no decision are a cost, however "
-                              "polished.", "Value levers: declined ideas"),
-    ("One number, no range", "A single forecast hides risk; a plan needs the range and the drivers behind it.",
-     "Forecasting, Trips"),
-]
-PATTERNS = {  # pattern: question, decision, measured by, trap, sklearn, cases
-    "Score and rank": ("Who is most likely to do X?", "Who goes on a list, in what order",
-                       "Hit rate in the top of the list against a hold-out",
-                       "A score with no threshold, owner or capacity behind it",
-                       "HistGradientBoostingClassifier, calibration_curve, roc_auc_score", ["Lifetime value"]),
-    "Who to treat (uplift)": ("Whose outcome will our action change?", "Who gets the call, offer or discount",
-                              "Profit of the targeted list against a random hold-out",
-                              "Targeting the likely buyers, who would buy anyway",
-                              "Two classifiers (T-learner) on a randomised campaign", ["Upsell"]),
-    "What a lever is worth": ("How much does the outcome move when the lever moves?",
-                              "Prices, budgets, discount depth", "A test that moves the lever on purpose",
-                              "Reading the effect off a predictive model or a raw correlation",
-                              "cross_val_predict with GroupKFold, then a residual-on-residual regression",
-                              ["Pricing"]),
-    "Prove it worked": ("What would have happened without it?", "Keep, cut or scale a lever",
-                        "The experiment itself: randomised, with a counterfactual",
-                        "Before-and-after, or comparing groups that differ anyway",
-                        "RidgeCV with TimeSeriesSplit as a synthetic control; placebo tests",
-                        ["Incrementality"]),
-    "Plan ahead": ("What will happen, and what drives it?", "Budgets, targets, staffing, stock",
-                   "Error on the total that the plan is set on, against last year plus growth",
-                   "A black-box forecast nobody can reconcile or steer by",
-                   "PoissonRegressor with SplineTransformer in a ColumnTransformer", ["Forecasting"]),
-    "A number with a range": ("How long, how much, how many, and how sure?", "Promises, quotes, buffers",
-                              "Share of outcomes beyond the promise", "Quoting the average when the decision needs "
-                                                                      "a percentile",
-                              "HistGradientBoostingRegressor(loss='quantile'), TargetEncoder", ["Trips"]),
-    "Group and recommend": ("Which customers or products belong together?", "What to show or offer next",
-                            "Click-through or basket size against a hold-out",
-                            "Segments that change no decision; recommending best-sellers",
-                            "KMeans, NearestNeighbors on item vectors", []),
-    "Optimise a decision": ("Given the predictions, what is the best choice under constraints?",
-                            "Budget splits, prices, routes, stock", "The chosen plan against the current rule",
-                            "Optimising on estimates outside the range history has seen",
-                            "A grid or solver on top of any model; guardrails as constraints",
-                            ["Forecasting", "Pricing"]),
-}
-MATRIX_COLS = ["Win", "Keep", "Grow", "Price", "Serve", "Operate", "Market", "Risk"]
-MATRIX = {  # (pattern, column): example; built cases in CASE_ORDER are linked
-    ("Score and rank", "Win"): "Lead scoring", ("Score and rank", "Keep"): "Lifetime value",
-    ("Score and rank", "Serve"): "Contact triage", ("Score and rank", "Risk"): "Fraud alerts",
-    ("Who to treat (uplift)", "Keep"): "Save offers", ("Who to treat (uplift)", "Grow"): "Upsell",
-    ("Who to treat (uplift)", "Win"): "First-order offers",
-    ("What a lever is worth", "Price"): "Pricing", ("What a lever is worth", "Market"): "Response curves",
-    ("What a lever is worth", "Grow"): "Discount depth",
-    ("Prove it worked", "Market"): "Incrementality", ("Prove it worked", "Price"): "Store price tests",
-    ("Prove it worked", "Serve"): "Self-service rollout",
-    ("Plan ahead", "Operate"): "Forecasting", ("Plan ahead", "Serve"): "Contact volumes",
-    ("Plan ahead", "Market"): "Budget phasing",
-    ("A number with a range", "Operate"): "Trips", ("A number with a range", "Risk"): "Claims reserving",
-    ("A number with a range", "Serve"): "Handle time",
-    ("Group and recommend", "Grow"): "Next best product", ("Group and recommend", "Win"): "Lookalikes",
-    ("Optimise a decision", "Market"): "Budget split", ("Optimise a decision", "Price"): "Markdowns",
-    ("Optimise a decision", "Operate"): "Stock and routes",
-}
-
 
 def lever_page():
-    st.markdown('<div class="badge">Problem 1</div>'
-                '<div class="hero" style="font-size:30px">Aligning to the levers that drive value</div>'
-                '<div class="hero-sub">Every business has a handful of levers that decide whether it does well. '
-                'They differ by industry, so a project list copied from elsewhere usually misses. Data and ML '
-                'earn their keep only when they change a decision that moves one of these levers, owned by '
-                'someone who reports the result.</div>', unsafe_allow_html=True)
+    hero(PAGES["levers"], ' style="font-size:30px"')
     keep(dict(lever_ind=INDUSTRIES[0], _lever_ind_last=INDUSTRIES[0]))
     ind = st.segmented_control("Industry", INDUSTRIES, key="lever_ind", label_visibility="collapsed",
                                on_change=_sticky, args=("lever_ind",)) or INDUSTRIES[0]
@@ -4190,11 +3544,7 @@ def lever_page():
 
 
 def pattern_page():
-    st.markdown('<div class="badge">Problem 2</div>'
-                '<div class="hero" style="font-size:30px">Improving the levers with data and ML</div>'
-                '<div class="hero-sub">Most valuable ML falls into a few patterns. Each answers a different '
-                'question, supports a different decision, and has its own classic trap. The library maps them '
-                'against the levers; the cases work six of them end to end.</div>', unsafe_allow_html=True)
+    hero(PAGES["patterns"], ' style="font-size:30px"')
     with st.container(border=True):
         card_head("Patterns against levers", "Orange: a worked case in this app. Grey: a common use of the same "
                                              "pattern.")
@@ -4269,7 +3619,7 @@ def tab_hood():
     with st.container(border=True):
         card_head("How the app runs")
         st.markdown(
-            "The Trips case downloads NYC taxi data the first time it is opened; the other five read parquet files "
+            "The Trip times case downloads NYC taxi data the first time it is opened; the other five read parquet files "
             "committed in `data/synthetic`. Explore charts are aggregated by DuckDB straight from those parquet "
             "files (all 3.5 million January taxi trips in well under a second). Each case trains its models once and "
             "saves them to `data/cache` with joblib, the pattern of training offline and loading at start. After "
@@ -4298,11 +3648,11 @@ def tab_versions():
         st.dataframe(pd.DataFrame([
             ("1.0", "SplineTransformer(extrapolation='periodic')", "Forecasting"),
             ("0.24", "cross_val_predict with GroupKFold for cross-fitting (double ML)", "Pricing"),
-            ("0.18", "RidgeCV with TimeSeriesSplit as a synthetic control", "Incrementality"),
+            ("0.18", "RidgeCV with TimeSeriesSplit as a synthetic control", "Marketing"),
             ("0.23", "PoissonRegressor in a ColumnTransformer pipeline", "Forecasting"),
             ("1.4", "HistGradientBoosting categorical_features='from_dtype'", "Lifetime value, Upsell"),
-            ("1.3", "TargetEncoder", "Trips"),
-            ("1.1", "HistGradientBoostingRegressor(loss='quantile')", "Trips, Lifetime value"),
+            ("1.3", "TargetEncoder", "Trip times"),
+            ("1.1", "HistGradientBoostingRegressor(loss='quantile')", "Trip times, Lifetime value"),
             ("1.0", "get_feature_names_out on pipelines", "Forecasting, Lifetime value"),
             ("0.24", "RandomizedSearchCV with several metrics, refit on one", "Lifetime value"),
         ], columns=["Since", "Feature", "Used in"]), hide_index=True, width="stretch")
@@ -4311,12 +3661,12 @@ def tab_versions():
         st.dataframe(pd.DataFrame([
             ("Forecasting", "Synthetic TravelBooker bookings, levers and attachments (fictional company), make_synthetic_data.py",
              "Synthetic, this repo", None),
-            ("Trips", "NYC Taxi and Limousine Commission trip records", "NYC open data",
+            ("Trip times", "NYC Taxi and Limousine Commission trip records", "NYC open data",
              "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"),
             ("Lifetime value", "Synthetic health fund members, make_synthetic_data.py", "Synthetic, this repo", None),
             ("Upsell", "Synthetic parcel shippers and campaign, make_synthetic_data.py", "Synthetic, this repo", None),
             ("Pricing", "Synthetic Harvest Lane grocery prices and sales, make_synthetic_data.py", "Synthetic, this repo", None),
-            ("Incrementality", "Synthetic TravelBooker regional test, make_synthetic_data.py", "Synthetic, this repo", None),
+            ("Marketing", "Synthetic TravelBooker regional test, make_synthetic_data.py", "Synthetic, this repo", None),
         ], columns=["Tab", "Dataset", "Licence", "Link"]), hide_index=True, width="stretch",
             column_config={"Link": st.column_config.LinkColumn()})
     with st.container(border=True):
@@ -4339,23 +3689,60 @@ def tab_versions():
 # --------------------------------------------------------------------------
 # Layout: lazy tabs, so only the open tab loads its data and models
 # --------------------------------------------------------------------------
-st.markdown(
-    '<div class="brand"><div class="brand-left"><div class="brand-tile">V</div><div>'
-    '<div class="brand-word">The Value Case</div>'
-    '<div class="brand-sub">Machine learning that moves business measures: align to the levers that drive value, '
-    'then improve them with data and ML</div></div></div>'
-    '<div class="brand-right"><div><div class="brand-name">Conor Curley</div>'
-    '<div class="brand-role">Head of Data &amp; Analytics</div></div>'
-    '<div class="brand-links"><a href="https://www.linkedin.com/in/ccurleyds" target="_blank">LinkedIn</a>'
-    '<a href="https://github.com/ConorCurleyIrl" target="_blank">GitHub</a></div></div></div>',
-    unsafe_allow_html=True)
-keep(dict(lens="Executive"))
 CASE_TABS = {"Upsell": tab_upsell, "Lifetime value": tab_clv, "Pricing": tab_pricing,
-             "Incrementality": tab_incrementality, "Forecasting": tab_forecast, "Trips": tab_trips}
+             "Marketing": tab_incrementality, "Forecasting": tab_forecast, "Trip times": tab_trips}
 TABS = {"Start here": tab_start, "1 · Value levers": lever_page, "2 · ML patterns": pattern_page,
         "Cases": tab_cases, "Under the hood": tab_hood}
-keep(dict(desk_tab="Start here", _desk_tab_last="Start here"))
-with st.container(key="mainnav"):
-    page = st.segmented_control("Section", list(TABS), key="desk_tab", label_visibility="collapsed",
-                                width="stretch", on_change=_sticky, args=("desk_tab",))
-TABS.get(page or st.session_state["_desk_tab_last"], tab_start)()
+
+# Deep links, shared with the Next.js site: ?page=levers, or ?case=pricing&view=practitioner
+PAGE_SLUGS = {"start": "Start here", "levers": "1 · Value levers", "patterns": "2 · ML patterns",
+              "cases": "Cases", "hood": "Under the hood"}
+CASE_SLUGS = {n.lower().replace(" ", "-"): n for n in CASE_ORDER}
+CASE_SLUGS.update(incrementality="Marketing", trips="Trip times")  # links shared before the rename
+
+
+def main():
+    """Draw the app. Runs only under Streamlit, so export_json.py can import the models without a page."""
+    st.set_page_config(page_title="The Value Case", page_icon="🟧", layout="wide",
+                       initial_sidebar_state="collapsed")
+    st.markdown(STYLE, unsafe_allow_html=True)
+    st.markdown(
+        '<div class="brand"><div class="brand-left"><div class="brand-tile">V</div><div>'
+        '<div class="brand-word">The Value Case</div>'
+        f'<div class="brand-sub">{PAGES["tagline"]}</div></div></div>'
+        '<div class="brand-right"><div><div class="brand-name">Conor Curley</div>'
+        f'<div class="brand-role">{escape(PAGES["role"])}</div></div>'
+        '<div class="brand-links"><a href="https://www.linkedin.com/in/ccurleyds" target="_blank">LinkedIn</a>'
+        '<a href="https://github.com/ConorCurleyIrl" target="_blank">GitHub</a></div></div></div>',
+        unsafe_allow_html=True)
+    if "_deep_linked" not in st.session_state:  # first run of a visit only; after that the controls lead
+        st.session_state["_deep_linked"] = True
+        q = st.query_params
+        if q.get("case") in CASE_SLUGS:
+            _goto(CASE_SLUGS[q["case"]])
+        elif q.get("page") in PAGE_SLUGS:
+            _goto(PAGE_SLUGS[q["page"]])
+        if (q.get("view") or "").capitalize() in LENSES:
+            st.session_state["lens"] = q["view"].capitalize()
+    keep(dict(lens="Executive"))
+    keep(dict(desk_tab="Start here", _desk_tab_last="Start here"))
+    with st.container(key="mainnav"):
+        page = st.segmented_control("Section", list(TABS), key="desk_tab", label_visibility="collapsed",
+                                    width="stretch", on_change=_sticky, args=("desk_tab",))
+    page = page or st.session_state["_desk_tab_last"]
+    TABS.get(page, tab_start)()
+    st.markdown(f'<div class="site-footer">{escape(PAGES["about"])} '
+                '<a href="https://www.linkedin.com/in/ccurleyds" target="_blank">LinkedIn</a> · '
+                '<a href="https://github.com/ConorCurleyIrl" target="_blank">GitHub</a><br>'
+                f'{escape(PAGES["data_footer"])}</div>', unsafe_allow_html=True)
+
+    # Mirror the view in the address bar, so whatever is on screen can be copied as a link
+    if page == "Cases":
+        case = st.session_state.get("case_pick") or st.session_state.get("_case_pick_last") or CASE_ORDER[0]
+        st.query_params.from_dict({"case": case.lower().replace(" ", "-"), "view": lens().lower()})
+    else:
+        st.query_params.from_dict({"page": next(k for k, v in PAGE_SLUGS.items() if v == page)})
+
+
+if __name__ == "__main__":  # `streamlit run app.py` runs the script as __main__; `import app` does not
+    main()

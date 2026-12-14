@@ -1,0 +1,725 @@
+{
+ "title": "The Value Case",
+ "pages": {
+  "tagline": "Machine learning that moves business measures: align to the levers that drive value, then improve them with data and ML",
+  "role": "AI & Data Leader · ex-Head of Data & Analytics",
+  "illustrative": "The data is illustrative, built to show the method so you can click through and see how each choice changes the answer.",
+  "data_footer": "Five cases use synthetic data and Trip times uses public NYC taxi records. Costs are illustrative.",
+  "about": "I built The Value Case to show how I approach data and ML work: pick the lever, change a decision, and measure it against a control. I'd welcome feedback, particularly from anyone who has had to defend an ML investment.",
+  "start": {
+   "badge": "Illustrative data · Summary for leaders · Full build for practitioners",
+   "hero": "Choosing the right lever, and proving ML moved it",
+   "sub": "I've seen plenty of ML projects deliver a good model and very little value, usually because the work wasn't tied to a lever that drives profit, or nobody measured whether it changed anything. This site works through both steps, with six business decisions you can click through.",
+   "cta": {
+    "case": "Marketing",
+    "label": "Start with the marketing case",
+    "alt": "Or see the eight levers first"
+   },
+   "not_additive": "Each case is valued on its own. The values are not additive: the Marketing and Forecasting cases both move the same marketing budget.",
+   "problems": [
+    {
+     "tag": "Problem 1",
+     "title": "Align to the levers that drive value",
+     "page": "levers",
+     "link": "Value levers",
+     "body": "Every business has a handful of levers: win, keep and grow customers, price, and the costs of serving, operating, marketing and risk. They weigh differently by industry. Choose the few problems where a better decision moves one of them, with an owner, a baseline and a way to prove it."
+    },
+    {
+     "tag": "Problem 2",
+     "title": "Improve the levers with data and ML",
+     "page": "patterns",
+     "link": "ML patterns",
+     "body": "Eight patterns come up again and again: score and rank, who to treat, what a lever is worth, prove it worked, plan ahead, a number with a range, group and recommend, and optimise a decision. Each answers a different question and has its own trap."
+    }
+   ],
+   "cases_h": "Six worked cases, each on one lever"
+  },
+  "levers": {
+   "badge": "Problem 1",
+   "hero": "Aligning to the levers that drive value",
+   "sub": "Every business has a handful of levers that decide whether it does well. They differ by industry, so a project list copied from elsewhere usually misses. Data and ML earn their keep only when they change a decision that moves one of these levers, owned by someone who reports the result.",
+   "formula": "Profit = revenue (win, keep, grow, price) − cost (serve, operate, market, risk).",
+   "rubric_h": "Six questions before any data is pulled",
+   "rubric_cap": "An idea that fails one is fixed or dropped.",
+   "portfolio_h": "Built and declined, by value and effort",
+   "portfolio_cap": "Top left first. Value a year on a log scale; declined ideas carry the value their sponsors claimed.",
+   "scoring": "Scoring rule: value a year × confidence that the measure can be read, ÷ weeks to build. A problem with no named owner or no measurable outcome scores zero, however interesting it is."
+  },
+  "patterns": {
+   "badge": "Problem 2",
+   "hero": "Improving the levers with data and ML",
+   "sub": "Most valuable ML falls into eight patterns. Each answers a different question, supports a different decision, and has its own classic trap. The library maps them against the levers; the cases work six of them end to end.",
+   "matrix_cap": "Orange: a worked case. Grey: a common use of the same pattern.",
+   "not_built": "A common pattern without a worked case yet. The method is the same as the others: a lever, a decision, an owner, a baseline and a test."
+  }
+ },
+ "cases": [
+  {
+   "slug": "upsell",
+   "name": "Upsell",
+   "industry": "Logistics",
+   "task": "Uplift modelling",
+   "question": "Who should we call, based on who the call will actually change?",
+   "lever": "Grow value per customer",
+   "decision": "Which business accounts the sales team calls in the next campaign, and how many",
+   "owner": "Head of Business Sales",
+   "baseline": "The usual propensity list: call the accounts most likely to buy",
+   "value": 247000,
+   "cur": "A$",
+   "value_aud": 247000
+  },
+  {
+   "slug": "lifetime-value",
+   "name": "Lifetime value",
+   "industry": "Health insurance",
+   "task": "Customer lifetime value",
+   "question": "Which customers are worth keeping, and who is about to leave?",
+   "lever": "Keep customers",
+   "decision": "Which members get a retention call and a cover review before renewal",
+   "owner": "Chief Customer Officer",
+   "baseline": "An untargeted offer: the same budget spread evenly",
+   "value": 517000,
+   "cur": "A$",
+   "value_aud": 517000
+  },
+  {
+   "slug": "pricing",
+   "name": "Pricing",
+   "industry": "Grocery",
+   "task": "Price elasticity (double ML)",
+   "question": "How far can a price move before customers walk?",
+   "lever": "Price and margin",
+   "decision": "The regular price of each product at the next price review, within a guardrail",
+   "owner": "Chief Commercial Officer",
+   "baseline": "Cost-plus pricing: today's markup rules",
+   "value": 3745000,
+   "cur": "A$",
+   "value_aud": 3745000
+  },
+  {
+   "slug": "marketing",
+   "name": "Marketing",
+   "industry": "Travel",
+   "task": "Geo experiment, synthetic control",
+   "question": "How much does brand search add, compared with what the dashboard shows?",
+   "lever": "Marketing efficiency",
+   "decision": "How much to spend on brand-keyword search next year",
+   "owner": "Chief Marketing Officer",
+   "baseline": "Last-click reporting: the ad platform's own numbers",
+   "value": 1412000,
+   "cur": "A$",
+   "value_aud": 1412000
+  },
+  {
+   "slug": "forecasting",
+   "name": "Forecasting",
+   "industry": "Travel",
+   "task": "Driver-based planning forecast",
+   "question": "What will our flight bookings and margin be next financial year, and what drives them?",
+   "lever": "Plan and operate",
+   "decision": "The FY27 bookings and margin plan, how the marketing and discount budget is split, and what each lever is expected to deliver",
+   "owner": "CFO and CMO",
+   "baseline": "Last year plus growth: one number, with no drivers behind it",
+   "value": 767000,
+   "cur": "A$",
+   "value_aud": 767000
+  },
+  {
+   "slug": "trip-times",
+   "name": "Trip times",
+   "industry": "Transportation",
+   "task": "Regression with high-cardinality categories",
+   "question": "How long will a trip take, with a range you can plan staff around?",
+   "lever": "Plan and operate",
+   "decision": "Which pickup-to-dropoff time the app promises the rider before the trip",
+   "owner": "Head of Rider Product",
+   "baseline": "Last month's median time for the route: the lookup table most teams start with",
+   "value": 5411000,
+   "cur": "A$",
+   "value_aud": 5411000
+  }
+ ],
+ "portfolio": [
+  {
+   "name": "Upsell",
+   "slug": "upsell",
+   "status": "Built",
+   "lever": "Grow value per customer",
+   "value_aud": 247000,
+   "weeks": 10,
+   "payback_months": 7.8,
+   "why": "Sales capacity is fixed, so calls should go where they change the outcome. Propensity lists look accurate and spend most calls on accounts that would sign anyway."
+  },
+  {
+   "name": "Lifetime value",
+   "slug": "lifetime-value",
+   "status": "Built",
+   "lever": "Keep customers",
+   "value_aud": 517000,
+   "weeks": 12,
+   "payback_months": 5.4,
+   "why": "A churn score alone sends the budget to members who cost the fund money. Pairing lapse risk with value points it at the members worth keeping."
+  },
+  {
+   "name": "Pricing",
+   "slug": "pricing",
+   "status": "Built",
+   "lever": "Price and margin",
+   "value_aud": 3745000,
+   "weeks": 10,
+   "payback_months": 3.4,
+   "why": "Price touches every sale. A one-point error in elasticity moves the whole range's margin, so the effect has to be estimated, not inferred from a sales forecast."
+  },
+  {
+   "name": "Marketing",
+   "slug": "marketing",
+   "status": "Built",
+   "lever": "Marketing efficiency",
+   "value_aud": 1412000,
+   "weeks": 6,
+   "payback_months": 3.5,
+   "why": "Brand search is a large, always-on line whose reported return no one has tested. The test also checks the Forecasting plan's paid-search estimate."
+  },
+  {
+   "name": "Forecasting",
+   "slug": "forecasting",
+   "status": "Built",
+   "lever": "Plan and operate",
+   "value_aud": 767000,
+   "weeks": 12,
+   "payback_months": 5.0,
+   "why": "Rostering, pricing, budgets, the marketing calendar and targets all start from this forecast. Splitting it by driver turns one number into expectations each team can be held to."
+  },
+  {
+   "name": "Trip times",
+   "slug": "trip-times",
+   "status": "Built",
+   "lever": "Plan and operate",
+   "value_aud": 5411000,
+   "weeks": 10,
+   "payback_months": 3.3,
+   "why": "A promise the rider can trust drives cancellations, complaints and repeat use. The same problem is a delivery window for a parcel carrier or a wait time for a contact centre."
+  },
+  {
+   "name": "Gen-AI chatbot for booking changes",
+   "slug": null,
+   "status": "Declined",
+   "lever": "Cost to serve",
+   "value_aud": 400000,
+   "weeks": 16,
+   "payback_months": null,
+   "why": "No agreed measure of a good answer, and five fixable causes drive most contacts. Fix those first; come back with one narrow, measurable task."
+  },
+  {
+   "name": "Real-time homepage personalisation",
+   "slug": null,
+   "status": "Declined",
+   "lever": "Win customers",
+   "value_aud": 250000,
+   "weeks": 20,
+   "payback_months": null,
+   "why": "At current traffic an A/B test takes a quarter to read. Rules for three segments get most of the lift."
+  },
+  {
+   "name": "Risk-based pricing at the health fund",
+   "slug": null,
+   "status": "Declined",
+   "lever": "Price and margin",
+   "value_aud": null,
+   "weeks": 12,
+   "payback_months": null,
+   "why": "Not allowed: Australian private health insurance is community rated. The lapse model is limited to retention service."
+  },
+  {
+   "name": "Customer segmentation refresh",
+   "slug": null,
+   "status": "Declined",
+   "lever": "None named",
+   "value_aud": null,
+   "weeks": 6,
+   "payback_months": null,
+   "why": "No decision or owner was attached, so it was declined."
+  }
+ ],
+ "aud_per_usd": 1.55,
+ "industries": [
+  "Travel",
+  "Health insurance",
+  "Logistics",
+  "Grocery",
+  "Ride-hailing"
+ ],
+ "levers": [
+  {
+   "key": "acquire",
+   "group": "Revenue",
+   "name": "Win customers",
+   "decisions": "Which channels and offers bring new customers, at what cost",
+   "cases": [
+    "Marketing"
+   ],
+   "weights": {
+    "Travel": 3,
+    "Health insurance": 2,
+    "Logistics": 2,
+    "Grocery": 1,
+    "Ride-hailing": 3
+   },
+   "why": "Travel: most customers shop around every trip. Grocery: location decides most of it."
+  },
+  {
+   "key": "keep",
+   "group": "Revenue",
+   "name": "Keep customers",
+   "decisions": "Who gets a save offer, and when",
+   "cases": [
+    "Lifetime value"
+   ],
+   "weights": {
+    "Travel": 2,
+    "Health insurance": 3,
+    "Logistics": 2,
+    "Grocery": 2,
+    "Ride-hailing": 2
+   },
+   "why": "Health insurance: a lapse loses years of premium; acquisition is costly and regulated."
+  },
+  {
+   "key": "grow",
+   "group": "Revenue",
+   "name": "Grow value per customer",
+   "decisions": "What to offer each customer next, and who to call",
+   "cases": [
+    "Upsell"
+   ],
+   "weights": {
+    "Travel": 2,
+    "Health insurance": 2,
+    "Logistics": 3,
+    "Grocery": 2,
+    "Ride-hailing": 1
+   },
+   "why": "Logistics: a casual-rate shipper on contract is worth several times more."
+  },
+  {
+   "key": "price",
+   "group": "Revenue",
+   "name": "Price and margin",
+   "decisions": "Regular prices, promotions, discounts",
+   "cases": [
+    "Pricing"
+   ],
+   "weights": {
+    "Travel": 2,
+    "Health insurance": 1,
+    "Logistics": 2,
+    "Grocery": 3,
+    "Ride-hailing": 3
+   },
+   "why": "Grocery: thin margins on huge volume, so a point of price is most of the profit. Health insurance: premiums are community rated, so this lever is mostly closed."
+  },
+  {
+   "key": "serve",
+   "group": "Cost",
+   "name": "Cost to serve",
+   "decisions": "Staffing, self-service, contact routing",
+   "cases": [],
+   "weights": {
+    "Travel": 2,
+    "Health insurance": 3,
+    "Logistics": 2,
+    "Grocery": 1,
+    "Ride-hailing": 2
+   },
+   "why": "Health insurance: claims and contact centres are the biggest controllable cost."
+  },
+  {
+   "key": "operate",
+   "group": "Cost",
+   "name": "Plan and operate",
+   "decisions": "Forecasts, capacity, stock, rosters, delivery promises",
+   "cases": [
+    "Forecasting",
+    "Trip times"
+   ],
+   "weights": {
+    "Travel": 3,
+    "Health insurance": 2,
+    "Logistics": 3,
+    "Grocery": 3,
+    "Ride-hailing": 3
+   },
+   "why": "Logistics and ride-hailing: capacity is the product. Travel: every plan starts from the bookings forecast."
+  },
+  {
+   "key": "market",
+   "group": "Cost",
+   "name": "Marketing efficiency",
+   "decisions": "How the budget is split between channels and months",
+   "cases": [
+    "Marketing",
+    "Forecasting"
+   ],
+   "weights": {
+    "Travel": 3,
+    "Health insurance": 1,
+    "Logistics": 1,
+    "Grocery": 2,
+    "Ride-hailing": 2
+   },
+   "why": "Travel: paid search is often the largest cost after people."
+  },
+  {
+   "key": "risk",
+   "group": "Cost",
+   "name": "Risk and loss",
+   "decisions": "Fraud checks, credit limits, claims review",
+   "cases": [],
+   "weights": {
+    "Travel": 2,
+    "Health insurance": 3,
+    "Logistics": 2,
+    "Grocery": 1,
+    "Ride-hailing": 2
+   },
+   "why": "Health insurance: claims integrity. Ride-hailing: payment fraud and safety."
+  }
+ ],
+ "rubric": [
+  {
+   "test": "Lever",
+   "question": "Which business measure does it move?",
+   "why": "If no business measure moves, the project stops here."
+  },
+  {
+   "test": "Decision",
+   "question": "Which decision changes, how often, and who makes it?",
+   "why": "Frequent decisions add up, and a score only earns its keep when someone acts on it."
+  },
+  {
+   "test": "Owner",
+   "question": "Which executive owns the measure and will act?",
+   "why": "The owner sets the threshold and signs off the trade-offs."
+  },
+  {
+   "test": "Baseline",
+   "question": "What happens today without it?",
+   "why": "Value is the gap to the baseline, never the model's accuracy."
+  },
+  {
+   "test": "Measurability",
+   "question": "Can the gain be proven against a control?",
+   "why": "If it cannot be measured it cannot be defended at budget time."
+  },
+  {
+   "test": "Readiness",
+   "question": "Is the data there, and can the output reach the decision?",
+   "why": "Foundations first when they are missing; say so."
+  }
+ ],
+ "traps": [
+  {
+   "trap": "Accuracy is not value",
+   "detail": "A model 95% accurate at a decision nobody makes is worth nothing. Value is the gap to the baseline on the owner's measure.",
+   "shown_in": "Every case's value strip"
+  },
+  {
+   "trap": "Predicting the wrong thing",
+   "detail": "Who is likely to buy is not who a call will change. Propensity lists pay for sure things and wake sleeping dogs.",
+   "shown_in": "Upsell"
+  },
+  {
+   "trap": "Correlation sold as cause",
+   "detail": "History mixes a lever's effect with whatever drove it. Prices cut in peaks look more powerful than they are.",
+   "shown_in": "Pricing"
+  },
+  {
+   "trap": "Taking the platform's word",
+   "detail": "Last-click credit counts customers who would have come anyway.",
+   "shown_in": "Marketing"
+  },
+  {
+   "trap": "No owner or decision",
+   "detail": "Segments, dashboards and scores that change no decision still cost money to build and maintain.",
+   "shown_in": "Value levers: declined ideas"
+  },
+  {
+   "trap": "One number, no range",
+   "detail": "A single forecast hides risk; a plan needs the range and the drivers behind it.",
+   "shown_in": "Forecasting, Trip times"
+  }
+ ],
+ "patterns": [
+  {
+   "name": "Score and rank",
+   "question": "Who is most likely to do X?",
+   "decision": "Who goes on a list, in what order",
+   "measured_by": "Hit rate in the top of the list against a hold-out",
+   "trap": "A score with no threshold, owner or capacity behind it",
+   "sklearn": "HistGradientBoostingClassifier, calibration_curve, roc_auc_score",
+   "cases": [
+    "Lifetime value"
+   ]
+  },
+  {
+   "name": "Who to treat (uplift)",
+   "question": "Whose outcome will our action change?",
+   "decision": "Who gets the call, offer or discount",
+   "measured_by": "Profit of the targeted list against a random hold-out",
+   "trap": "Targeting the likely buyers, who would buy anyway",
+   "sklearn": "Two classifiers (T-learner) on a randomised campaign",
+   "cases": [
+    "Upsell"
+   ]
+  },
+  {
+   "name": "What a lever is worth",
+   "question": "How much does the outcome move when the lever moves?",
+   "decision": "Prices, budgets, discount depth",
+   "measured_by": "A test that moves the lever on purpose",
+   "trap": "Reading the effect off a predictive model or a raw correlation",
+   "sklearn": "cross_val_predict with GroupKFold, then a residual-on-residual regression",
+   "cases": [
+    "Pricing"
+   ]
+  },
+  {
+   "name": "Prove it worked",
+   "question": "What would have happened without it?",
+   "decision": "Keep, cut or scale a lever",
+   "measured_by": "The experiment itself: randomised, with a counterfactual",
+   "trap": "Before-and-after, or comparing groups that differ anyway",
+   "sklearn": "RidgeCV with TimeSeriesSplit as a synthetic control; placebo tests",
+   "cases": [
+    "Marketing"
+   ]
+  },
+  {
+   "name": "Plan ahead",
+   "question": "What will happen, and what drives it?",
+   "decision": "Budgets, targets, staffing, stock",
+   "measured_by": "Error on the total that the plan is set on, against last year plus growth",
+   "trap": "A black-box forecast nobody can reconcile or steer by",
+   "sklearn": "PoissonRegressor with SplineTransformer in a ColumnTransformer",
+   "cases": [
+    "Forecasting"
+   ]
+  },
+  {
+   "name": "A number with a range",
+   "question": "How long, how much, how many, and how sure?",
+   "decision": "Promises, quotes, buffers",
+   "measured_by": "Share of outcomes beyond the promise",
+   "trap": "Quoting the average when the decision needs a percentile",
+   "sklearn": "HistGradientBoostingRegressor(loss='quantile'), TargetEncoder",
+   "cases": [
+    "Trip times"
+   ]
+  },
+  {
+   "name": "Group and recommend",
+   "question": "Which customers or products belong together?",
+   "decision": "What to show or offer next",
+   "measured_by": "Click-through or basket size against a hold-out",
+   "trap": "Segments that change no decision; recommending best-sellers",
+   "sklearn": "KMeans, NearestNeighbors on item vectors",
+   "cases": []
+  },
+  {
+   "name": "Optimise a decision",
+   "question": "Given the predictions, what is the best choice under constraints?",
+   "decision": "Budget splits, prices, routes, stock",
+   "measured_by": "The chosen plan against the current rule",
+   "trap": "Optimising on estimates outside the range history has seen",
+   "sklearn": "A grid or solver on top of any model; guardrails as constraints",
+   "cases": [
+    "Forecasting",
+    "Pricing"
+   ]
+  }
+ ],
+ "matrix": {
+  "columns": [
+   "Win",
+   "Keep",
+   "Grow",
+   "Price",
+   "Serve",
+   "Operate",
+   "Market",
+   "Risk"
+  ],
+  "cells": [
+   {
+    "pattern": "Score and rank",
+    "column": "Win",
+    "example": "Lead scoring",
+    "case": null
+   },
+   {
+    "pattern": "Score and rank",
+    "column": "Keep",
+    "example": "Lifetime value",
+    "case": "lifetime-value"
+   },
+   {
+    "pattern": "Score and rank",
+    "column": "Serve",
+    "example": "Contact triage",
+    "case": null
+   },
+   {
+    "pattern": "Score and rank",
+    "column": "Risk",
+    "example": "Fraud alerts",
+    "case": null
+   },
+   {
+    "pattern": "Who to treat (uplift)",
+    "column": "Keep",
+    "example": "Save offers",
+    "case": null
+   },
+   {
+    "pattern": "Who to treat (uplift)",
+    "column": "Grow",
+    "example": "Upsell",
+    "case": "upsell"
+   },
+   {
+    "pattern": "Who to treat (uplift)",
+    "column": "Win",
+    "example": "First-order offers",
+    "case": null
+   },
+   {
+    "pattern": "What a lever is worth",
+    "column": "Price",
+    "example": "Pricing",
+    "case": "pricing"
+   },
+   {
+    "pattern": "What a lever is worth",
+    "column": "Market",
+    "example": "Response curves",
+    "case": null
+   },
+   {
+    "pattern": "What a lever is worth",
+    "column": "Grow",
+    "example": "Discount depth",
+    "case": null
+   },
+   {
+    "pattern": "Prove it worked",
+    "column": "Market",
+    "example": "Marketing",
+    "case": "marketing"
+   },
+   {
+    "pattern": "Prove it worked",
+    "column": "Price",
+    "example": "Store price tests",
+    "case": null
+   },
+   {
+    "pattern": "Prove it worked",
+    "column": "Serve",
+    "example": "Self-service rollout",
+    "case": null
+   },
+   {
+    "pattern": "Plan ahead",
+    "column": "Operate",
+    "example": "Forecasting",
+    "case": "forecasting"
+   },
+   {
+    "pattern": "Plan ahead",
+    "column": "Serve",
+    "example": "Contact volumes",
+    "case": null
+   },
+   {
+    "pattern": "Plan ahead",
+    "column": "Market",
+    "example": "Budget phasing",
+    "case": null
+   },
+   {
+    "pattern": "A number with a range",
+    "column": "Operate",
+    "example": "Trip times",
+    "case": "trip-times"
+   },
+   {
+    "pattern": "A number with a range",
+    "column": "Risk",
+    "example": "Claims reserving",
+    "case": null
+   },
+   {
+    "pattern": "A number with a range",
+    "column": "Serve",
+    "example": "Handle time",
+    "case": null
+   },
+   {
+    "pattern": "Group and recommend",
+    "column": "Grow",
+    "example": "Next best product",
+    "case": null
+   },
+   {
+    "pattern": "Group and recommend",
+    "column": "Win",
+    "example": "Lookalikes",
+    "case": null
+   },
+   {
+    "pattern": "Optimise a decision",
+    "column": "Market",
+    "example": "Budget split",
+    "case": null
+   },
+   {
+    "pattern": "Optimise a decision",
+    "column": "Price",
+    "example": "Markdowns",
+    "case": null
+   },
+   {
+    "pattern": "Optimise a decision",
+    "column": "Operate",
+    "example": "Stock and routes",
+    "case": null
+   }
+  ]
+ },
+ "method_notes": [
+  "Build cost: roughly one to one and a half people for the build weeks shown, at a blended A$1,500 to A$2,000 a day, plus data and cloud set-up.",
+  "Run cost: cloud, monitoring and about a day a month of upkeep.",
+  "Payback: 3 months to roll out and test, then the build cost ÷ (value a year − run cost).",
+  "Value is worked out from the model's own estimate. Where the data was built with a known answer, the value that answer gives is shown beside it.",
+  "Each case is valued on its own. The values are not additive: the Marketing and Forecasting cases both move the same marketing budget.",
+  "All values are in A$. Trip times costs are converted from US$ at 1.55."
+ ],
+ "glossary": {
+  "uplift": "The change a call or offer makes to someone's chance of acting: with it, minus without it.",
+  "propensity list": "A list ranked by who is most likely to buy, whether or not contact changes their mind.",
+  "response list": "The usual call list: accounts ranked by how likely they are to sign when called.",
+  "sleeping dogs": "Customers who become less likely to buy if they are contacted.",
+  "hold-out": "A random group deliberately left out (not called, or not used for training) to compare against.",
+  "A/B test": "Half of users, chosen at random, see the new version and half the old; then the two are compared.",
+  "P10–P90": "The range that 8 in 10 outcomes fall inside.",
+  "P90": "A value 90% of outcomes fall below: quote it and only 1 in 10 trips runs longer.",
+  "MAPE": "Mean absolute percentage error: how far off a forecast is on average, as a share of the actual.",
+  "ROC AUC": "How well a score ranks the people who act above those who don't: 0.5 is guessing, 1.0 is perfect.",
+  "community rated": "Australian health insurance rule: the same cover costs everyone the same premium, whatever their health or claims.",
+  "baseline": "What the business does today without the model. The model has to beat it.",
+  "payback": "Months until the value earned covers the cost to build.",
+  "drift": "When the data a live model sees moves away from the data it was trained on.",
+  "calibrated": "Predicted chances match what happens: of members given 10%, about 10% leave.",
+  "Protect": "Members who are both valuable and likely to leave. The retention budget goes here."
+ }
+}

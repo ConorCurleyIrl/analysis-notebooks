@@ -1,15 +1,16 @@
 # The Value Case: machine learning that moves business measures
 
-**Conor Curley · Head of Data & Analytics** · [LinkedIn](https://www.linkedin.com/in/ccurleyds)
+**Conor Curley · AI & Data Leader · ex-Head of Data & Analytics** · [LinkedIn](https://www.linkedin.com/in/ccurleyds)
 
-**Models are cheap. Valuable decisions aren't.** scikit-learn makes a good model an afternoon's work. Getting
-value from it means solving two problems, in order:
+I've seen plenty of ML projects deliver a good model and very little value, usually because the work wasn't tied
+to a lever that drives profit, or nobody measured whether it changed anything. The Value Case works through both
+steps:
 
 1. **Aligning to value levers.** Every business has a handful of levers (win, keep and grow customers, price,
    and the costs of serving, operating, marketing and risk), and they weigh differently by industry. Choose
    the few problems where a better decision moves one of them, with an owner, a baseline and a way to prove it.
-2. **Improving the levers with data and ML.** Most valuable ML falls into a few patterns, each with its own
-   question, decision and trap. Six common ones are worked end to end here with scikit-learn 1.10.
+2. **Improving the levers with data and ML.** Eight ML patterns come up again and again, each with its own
+   question, decision and trap. Six are worked end to end here with scikit-learn 1.10.
 
 ![The Value Case, Start here](docs/value-case.jpg)
 
@@ -32,16 +33,18 @@ value from it means solving two problems, in order:
 
 | Case | Question | Lever | ML pattern | Value at stake a year | Owner |
 |---|---|---|---|---|---|
-| **Upsell** | Which business customers will sign only if we call them? | Grow value per customer | Who to treat (uplift) | A$247k over the usual propensity list | Head of Business Sales |
-| **Lifetime value** | Know what each health-fund member is worth, and who is about to leave | Keep customers | Score and rank | A$517k over an untargeted retention offer | Chief Customer Officer |
-| **Pricing** | How much can we change a price before shoppers walk? | Price and margin | What a lever is worth (double ML) | A$3.7m from one regular-price review, against cost-plus pricing | Chief Commercial Officer |
-| **Incrementality** | How many bookings does brand-keyword search really add? | Marketing efficiency | Prove it worked (geo test, synthetic control) | A$1.4m a year from cutting brand search to defensive cover | Chief Marketing Officer |
+| **Upsell** | Who should we call, based on who the call will actually change? | Grow value per customer | Who to treat (uplift) | A$247k over the usual propensity list | Head of Business Sales |
+| **Lifetime value** | Which customers are worth keeping, and who is about to leave? | Keep customers | Score and rank | A$517k over an untargeted retention offer | Chief Customer Officer |
+| **Pricing** | How far can a price move before customers walk? | Price and margin | What a lever is worth (double ML) | A$3.7m from one regular-price review, against cost-plus pricing | Chief Commercial Officer |
+| **Marketing** | How much does brand search add, compared with what the dashboard shows? | Marketing efficiency | Prove it worked (geo test, synthetic control) | A$1.4m a year from cutting brand search to defensive cover | Chief Marketing Officer |
 | **Forecasting** | What will our flight bookings and margin be next financial year, and what drives them? | Plan and operate | Plan ahead (driver-based forecast) | A$767k more contribution from the same marketing budget; the bigger value is the plan others build on | CFO and CMO |
-| **Trips** | Promise New York riders a trip time they can trust | Plan and operate | A number with a range (quantiles) | US$3.5m in fewer badly late rides than a lookup-table quote | Head of Rider Product |
+| **Trip times** | How long will a trip take, with a range you can plan staff around? | Plan and operate | A number with a range (quantiles) | A$5.4m in fewer badly late rides than a lookup-table quote | Head of Rider Product |
 
-Trips uses real NYC TLC taxi records; the other five use synthetic data generated in this repo, with the true
-effects known so every estimate can be checked. Values use illustrative cost assumptions that each case shows,
-so they can be challenged.
+The data is illustrative, built to show the method so you can click through and see how each choice changes the
+answer. Trip times uses real NYC TLC taxi records; the other five use synthetic data generated in this repo, with
+the true effects known so every estimate can be compared with the known answer. None of it is based on any
+employer's data. Values are worked out from each model's own estimate, use illustrative costs that each case
+shows, include a three-month rollout in payback, and are not additive across cases.
 
 **Frame** is the brief agreed before any data is pulled: the decision, its owner, the measure, the baseline,
 and the judgment calls (why this problem, what was said no to, what a non-ML answer would be, why not an LLM,
@@ -115,18 +118,63 @@ python app.py           # starts Streamlit from this folder, with the PathSense 
 
 `streamlit run app.py` also works when run from this folder, so `.streamlit/config.toml` is read.
 
-**First run.** The Trips tab downloads two months of NYC taxi data into `data/raw` (about 120 MB). Each tab
+**First run.** The Trip times case downloads two months of NYC taxi data into `data/raw` (about 120 MB). Each tab
 trains its models once, including its hyperparameter search and learning curve, and saves them to
-`data/cache` with joblib: about two minutes for Trips and Incrementality (placebo tests), a minute or so
+`data/cache` with joblib: about two minutes for Trip times and Marketing (placebo tests), a minute or so
 for Forecasting, Lifetime value and Pricing, seconds for Upsell. After that every tab opens in seconds and every control re-scores in well under a
-second. Both folders are git-ignored; **Under the hood** lists what is cached.
+second. `data/raw` is git-ignored. The trained models in `data/cache` are committed, so a fresh deployment
+loads them instead of retraining; they match the pinned versions in `requirements.txt`, and if one fails to
+load the app retrains it. **Under the hood** lists what is cached.
+
+## Files
+
+- `app.py`: the Streamlit app (layout, charts, models).
+- `content.py`: every case brief, assumption, lever, pattern and declined idea, as plain Python data with no
+  Streamlit, so other tools (such as a static site's export script) read the same source.
+- `make_synthetic_data.py`: rebuilds the synthetic datasets.
+- `export_json.py`: writes the data behind the static site to `web/data` (`site.json` plus one file per case),
+  using the same models and content as the app. Run `python export_json.py` after changing either, and commit
+  `web/data`. Importing `app.py` draws nothing (the page is drawn in `main()`, which only Streamlit runs), so the
+  export can reuse its models.
+- `web/`: the static site (Next.js), described below.
+
+## The static site (`web/`)
+
+The front door: the overview, the levers and patterns pages, and each case as Frame → Act → Measure. It is plain
+HTML built from `web/data` (no server), and links each case to this app for the full build.
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # writes the static site to web/out
+```
+
+- `lib/data.ts`: reads `data/`, and formats money and glossary hovers the same way as the app.
+- `app/`: one file per page: `page.tsx` (start), `levers/`, `patterns/`, `cases/[slug]/` (one page per case).
+- `components/`: shared pieces. `Tabs.tsx` and `Nav.tsx` switch views in the browser.
+- `components/act/`: the Act step of each case, with Recharts charts. Upsell and Marketing recompute in the
+  browser (their profit formulas are a few lines, ported from `app.py`), so their sliders are live. Pricing reads
+  one of 19 precomputed guardrail plans, Forecasting offers six precomputed scenarios, and Lifetime value and Trip times
+  are fixed. Anything that needs a trained model stays in the practitioner lab.
+
+On Vercel, set the root directory to `ml-store/web` and `NEXT_PUBLIC_LAB_URL` to this app's address. The
+"See the full build" links stay hidden until it is set.
+
+## Links into the app
+
+Any view can be opened directly, and the address bar follows what is on screen:
+
+- `?page=start`, `?page=levers`, `?page=patterns`, `?page=cases`, `?page=hood`
+- `?case=upsell`, `lifetime-value`, `pricing`, `incrementality`, `forecasting` or `trips`, with
+  `&view=executive` or `&view=practitioner`
 
 ## Data sources and licences
 
 | Tab | Source | Licence |
 |---|---|---|
-| Trips | [NYC TLC trip record data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) | NYC open data |
-| Upsell, Lifetime value, Pricing, Incrementality, Forecasting | Synthetic, generated by `make_synthetic_data.py` in this repo | Synthetic |
+| Trip times | [NYC TLC trip record data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) | NYC open data |
+| Upsell, Lifetime value, Pricing, Marketing, Forecasting | Synthetic, generated by `make_synthetic_data.py` in this repo | Synthetic |
 
 ## Notes
 

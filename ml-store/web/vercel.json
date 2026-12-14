@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    { "source": "/cases/incrementality", "destination": "/cases/marketing", "permanent": true },
+    { "source": "/cases/trips", "destination": "/cases/trip-times", "permanent": true }
+  ],
+  "headers": [
+    { "source": "/(.*)opengraph-image", "headers": [{ "key": "Content-Type", "value": "image/png" }] }
+  ]
+}
