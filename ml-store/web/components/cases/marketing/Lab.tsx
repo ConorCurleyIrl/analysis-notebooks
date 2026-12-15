@@ -1,5 +1,5 @@
 "use client";
-// Marketing, the practitioner lab: tab_incrementality() in app.py on DuckDB-WASM. The regional test data (raw),
+// Marketing, the practitioner lab: built on DuckDB-WASM. The regional test data (raw),
 // the treated regions' actual and counterfactual bookings (daily), the placebo tests (placebo) and the
 // counterfactual model's inputs and outputs (deploy) are parquet written by ../export_data.py.
 import { useMemo, useState } from "react";

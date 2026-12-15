@@ -1,5 +1,5 @@
 "use client";
-// Upsell, the practitioner lab: tab_upsell() in app.py, rebuilt on DuckDB-WASM. Every chart is a SQL query on
+// Upsell, the practitioner lab: built on DuckDB-WASM. Every chart is a SQL query on
 // parquet, run in the browser: the dataset (raw), every account scored by the trained models (scores) and the
 // models scored over a grid of inputs (grid), all written by ../export_data.py.
 import { useEffect, useMemo, useState } from "react";
@@ -262,7 +262,7 @@ const heldOut = (where: string) =>
   `SELECT s.ord, s.p0, s.p1, r.true_uplift, r.offered AS t, r.converted_90d AS y
    FROM ${SC} s JOIN ${RAW} r USING (account_id) WHERE s.split = 'test'${where ? ` AND ${where}` : ""}`;
 
-/** uplift_curve() in app.py, in SQL: rank by each score, then cumulative signing rates called vs not called. */
+/** uplift_curve() in models.py, in SQL: rank by each score, then cumulative signing rates called vs not called. */
 const curveSql = (where: string) => `
   WITH t AS (SELECT ord, p1 - p0 AS tl, p1 AS resp, true_uplift AS truth, t, y FROM (${heldOut(where)})),
   long AS (UNPIVOT t ON tl, resp, truth INTO NAME model VALUE score),

@@ -7,23 +7,21 @@ content.py, then commit web/data and web/public/data:
     python export_data.py                 # every case
     python export_data.py --only upsell   # one case (the site and manifest still list every file on disk)
 
-It uses the same code and trained models as the Streamlit app (data/cache), so the site and the app always agree.
+The models are in models.py; trained models are saved in data/cache, so a second run loads instead of training.
 Outputs:
     web/data/site.json             text and assumptions from content.py, the portfolio, levers, patterns and glossary
     web/data/cases/<slug>.json     one per case: brief, value at stake, the Act step's numbers and the lab's small numbers
     web/data/manifest.json         every parquet file the browser may query, with a content hash for cache-busting
-    web/public/data/raw/           the datasets, as the app reads them (Explore and Data query them live)
+    web/public/data/raw/           the synthetic datasets, byte for byte (Explore and Data query them live)
     web/public/data/model/<slug>/  row-level model output: scores on every row, for Evaluate and Deploy
     web/public/data/grid/<slug>    Predict: the model scored over a grid of inputs, looked up by the controls
 """
 from __future__ import annotations
 
 import argparse
-import ast
 import hashlib
 import itertools
 import json
-import logging
 import shutil
 import time
 import warnings
@@ -33,10 +31,9 @@ import numpy as np
 import pandas as pd
 
 warnings.filterwarnings("ignore")
-logging.getLogger("streamlit").setLevel(logging.ERROR)  # "no runtime" notices: expected outside `streamlit run`
 
-import app  # noqa: E402  (the models; importing it draws nothing, see app.main)
 import content as C  # noqa: E402
+import models as ml  # noqa: E402  (the models: data, pipelines, scenarios, value at stake)
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "web" / "data"
@@ -63,17 +60,8 @@ def write(path: Path, obj):
     print(f"  {path.relative_to(HERE)}  {path.stat().st_size / 1024:,.0f} KB")
 
 
-def step_blurbs() -> dict:
-    """The one-line description of each step, read from the stepper() calls in app.py (all plain strings)."""
-    out = {}
-    for node in ast.walk(ast.parse((HERE / "app.py").read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "stepper":
-            out[node.args[0].value] = ast.literal_eval(node.args[2])
-    return out
-
-
 def value_at_stake(name: str, v: dict) -> dict:
-    """The value strip: the same sums as app.value_strip, without drawing it."""
+    """The value strip: value at stake a year, build and run cost, payback."""
     build, run = C.BUILD_COST[name], C.RUN_COST[name]
     months = C.payback_months(build, run, v["value"])
     fx = C.AUD_PER_USD if v["cur"] == "US$" else 1
@@ -95,7 +83,7 @@ def write_parquet(rel: str, df: pd.DataFrame, row_group_size: int | None = None)
 
 
 def copy_raw():
-    """The synthetic datasets, byte for byte: the Data and Explore steps query them as the app does."""
+    """The synthetic datasets, byte for byte: the Data and Explore steps query them live."""
     for src in sorted((HERE / "data" / "synthetic").glob("*.parquet")):
         dst = PUB / "raw" / src.name
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -116,8 +104,9 @@ def write_manifest():
 
 
 def deploy_info(cache_name: str, score, X_ref: pd.DataFrame, X_cur: pd.DataFrame, card, sim_label: str, call: str):
-    """What app.deploy_step measures and shows, as numbers and text. Drift is worked out live in the browser."""
-    size_mb, load_s = app.artefact_stats(cache_name)
+    """The Deploy step: artefact size, load time, latency, model card, input contract and serving code. Drift is
+    worked out live in the browser."""
+    size_mb, load_s = ml.artefact_stats(cache_name)
     lat = []
     for i in range(25):
         row = X_cur.iloc[[i * 7 % len(X_cur)]]
@@ -128,10 +117,10 @@ def deploy_info(cache_name: str, score, X_ref: pd.DataFrame, X_cur: pd.DataFrame
     t0 = time.perf_counter()
     score(batch)
     rows_s = 10_000 / (time.perf_counter() - t0)
-    contract = app.input_contract(cache_name, X_ref)
+    contract = ml.input_contract(cache_name, X_ref)
     return dict(size_mb=r(size_mb, 2), load_ms=r(load_s * 1000), latency_ms=r(np.median(lat), 1), rows_s=r(rows_s, -2),
-                sk_version=app.SK_VERSION, card=[list(x) for x in card], sim_label=sim_label,
-                contract=contract.to_dict("records"), serving=app.serving_code(cache_name, X_ref, call))
+                sk_version=ml.SK_VERSION, card=[list(x) for x in card], sim_label=sim_label,
+                contract=contract.to_dict("records"), serving=ml.serving_code(cache_name, X_ref, call))
 
 
 def walk(name: str) -> dict:
@@ -151,12 +140,12 @@ UP_GRID = dict(  # Predict snaps each control to these values; parcels is the ch
 
 def lab_upsell(D) -> dict:
     M, d, tr, te = D["M"], D["d"], D["tr"], D["te"]
-    F = app.U_FEATS
+    F = ml.U_FEATS
 
     def arms(X):
         return M["not_called"].predict_proba(X[F])[:, 1], M["called"].predict_proba(X[F])[:, 1]
 
-    def sim(X):  # the Deploy step's simulated drift, as app.tab_upsell defines it
+    def sim(X):  # the Deploy step's simulated drift
         return X.assign(parcels_per_month=(X["parcels_per_month"] * 1.3).round(),
                         support_tickets_90d=X["support_tickets_90d"] + 1)
 
@@ -175,7 +164,7 @@ def lab_upsell(D) -> dict:
     scores["ord"] = scores["ord"].astype("Int32")
     write_parquet("model/upsell/scores.parquet", scores)
 
-    # Predict: a typical account (medians and most common values, as app.upsell_account) over the control grid
+    # Predict: a typical account (medians and most common values) over the control grid
     base = {c: (d[c].mode().iat[0] if isinstance(d[c].dtype, pd.CategoricalDtype) else float(d[c].median())) for c in F}
     inds, plats = list(d["industry"].cat.categories), list(d["platform"].cat.categories)
     G = UP_GRID
@@ -192,7 +181,7 @@ def lab_upsell(D) -> dict:
     X = X.assign(parcels_per_month=keys["parcels"], growth_yoy=keys["growth"] / 100,
                  express_share=keys["express"] / 100, late_delivery_rate=keys["late"] / 100,
                  support_tickets_90d=keys["tickets"], integrated=keys["integrated"])
-    X["spend_12m"] = app.shipper_spend(X["parcels_per_month"], base["avg_weight_kg"], X["express_share"],
+    X["spend_12m"] = ml.shipper_spend(X["parcels_per_month"], base["avg_weight_kg"], X["express_share"],
                                        base["international_share"])
     t0 = time.perf_counter()
     g0, g1 = arms(X)
@@ -210,7 +199,7 @@ def lab_upsell(D) -> dict:
     roles.append(dict(feature="offered", type="flag", how="S-learner feature; T-learner splits the data on it",
                       distinct=2))
 
-    # Measure: the hold-out the proof needs (as app.tab_upsell's Measure step)
+    # Measure: the hold-out the proof needs
     e0, e1 = arms(te)
     top = (e1 - e0) >= np.quantile(e1 - e0, 0.7)
     t, yy = te["offered"].to_numpy() == 1, te["converted_90d"].to_numpy() == 1
@@ -236,7 +225,7 @@ def lab_upsell(D) -> dict:
         ate=r(D["ate"], 5), true_ate=r(D["true_ate"], 5),
         arm_auc={k: dict(mean=r(v.mean(), 4), std=r(v.std(), 4)) for k, v in M["arm_auc"].items()},
         learners=[dict(name=k, extra=r(v, 1)) for k, v in L.items()], roles=roles,
-        segments=list(app.U_SEGMENTS),
+        segments=list(ml.U_SEGMENTS),
         grid=dict(axes=dict(G, industry=inds, platform=plats), secs=r(grid_secs, 2), rows=len(grid),
                   defaults=dict(parcels=90, growth=20, express=10, late=4, tickets=1, integrated=1,
                                 industry=0, platform=0)),
@@ -283,7 +272,7 @@ def lab_marketing(D) -> dict:
     return dict(
         kind="marketing", treated=T_, controls=C_, days=D["days"], pre_days=int(pre.sum()),
         lift=r(M["lift"], 5), did=r(M["did"], 5), naive=r(M["naive"], 5), pre_err=r(pre_err, 5),
-        sd=r(D["sd"], 5), p=r(D["p"], 4), lo=r(lo, 5), hi=r(hi, 5), known=app.IN_KNOWN,
+        sd=r(D["sd"], 5), p=r(D["p"], 4), lo=r(lo, 5), hi=r(hi, 5), known=ml.IN_KNOWN,
         spend_yr=r(D["spend_yr"]), claimed=r(D["claimed"], 4), claimed_treated=r(claimed_t),
         alpha=r(model.alpha_, 4), coef=[dict(region=k, coef=r(v, 4)) for k, v in coef.items()],
         placebo_sd={str(k): r(v.std(), 5) for k, v in M["placebo"].items()},
@@ -296,10 +285,10 @@ LV_GRID = dict(  # Predict snaps each control to these values; age is the chart'
 
 def lab_lifetime_value(D) -> dict:
     M, d, tr, te = D["M"], D["d"], D["tr"], D["te"]
-    F = app.H_FEATS
+    F = ml.H_FEATS
     lapse, lapse_lr, value = M["lapse"], M["lapse_lr"], M["value"]
 
-    def sim(X):  # the Deploy step's simulated drift, as app.tab_clv defines it
+    def sim(X):  # the Deploy step's simulated drift
         return X.assign(price_increase_pct=X["price_increase_pct"] + 3, app_logins_90d=(X["app_logins_90d"] / 2).round())
 
     # Every member scored by all five models, with the split, for Evaluate, Act, Deploy and the fairness check
@@ -312,7 +301,7 @@ def lab_lifetime_value(D) -> dict:
         "v90": value[0.9].predict(X).astype("float32"), "p_sim": p_sim.astype("float32").to_numpy()}))
 
     # Predict: one real member per cover and membership (the one closest to age 52), varied over the control grid,
-    # as app.clv_member does for the member the controls describe
+    # standing in for the member the controls describe
     G = LV_GRID
     tiers, membs, chans = ["Gold", "Silver", "Bronze", "Basic", "None"], ["Single", "Couple", "Family", "Single parent"], \
         list(d["channel"].cat.categories)
@@ -368,7 +357,7 @@ def lab_lifetime_value(D) -> dict:
     return dict(
         kind="lifetime-value", features=F, n_all=len(d), n_train=len(tr), n_test=len(te),
         n_cat=int(len(d[F].select_dtypes("category").columns)), base_rate=r(D["base_rate"], 4),
-        cands=cands, names=dict(dummy=app.LV_DUMMY, lr=app.LV_LR, hgb=app.LV_HGB),
+        cands=cands, names=dict(dummy=ml.LV_DUMMY, lr=ml.LV_LR, hgb=ml.LV_HGB),
         search=M["search"].to_dict("records"), n_configs=int(M["n_configs"]),
         mi=sorted([dict(feature=c, mi=r(v, 5)) for c, v in zip(F, M["mi"])], key=lambda x: -x["mi"]),
         built=built, n_out=len(names),
@@ -378,7 +367,7 @@ def lab_lifetime_value(D) -> dict:
         imp_value=sorted([dict(feature=c, imp=r(v, 5)) for c, v in zip(F, M["imp_value"])], key=lambda x: -x["imp"]),
         imp_lapse=sorted([dict(feature=c, imp=r(v, 5)) for c, v in zip(F, M["imp_lapse"])], key=lambda x: -x["imp"]),
         v_thr=r(D["v_thr"]), r_thr=r(D["r_thr"], 5), margin=r(D["margin"], 5),
-        quadrants=[dict(name=n, action=a, colour=c) for n, a, c in app.QUADRANTS.values()],
+        quadrants=[dict(name=n, action=a, colour=c) for n, a, c in ml.QUADRANTS.values()],
         grid=dict(axes=dict(G, tier=tiers, memb=membs, channel=chans), rules=rules, secs=r(grid_secs, 2), rows=len(grid),
                   defaults=dict(age=52, tenure=6, rise=3.7, extras=8, adm=0, compl=0, tier=0, memb=1,
                                 channel=chans.index("Online"))),
@@ -387,20 +376,20 @@ def lab_lifetime_value(D) -> dict:
 
 def lab_pricing(D) -> dict:
     g, M, cat, prod, base = D["g"], D["M"], D["cat"], D["prod"], D["base"]
-    E = [app.NAIVE_E, app.PRED_E, app.DML_E]
+    E = [ml.NAIVE_E, ml.PRED_E, ml.DML_E]
 
     # Features: what is left of units and price once the controls have explained what they can (a sample)
     write_parquet("model/pricing/resid.parquet", M["resid"].reset_index(drop=True).astype({"rp": "float32", "ry": "float32"}))
 
-    # Deploy: the served demand function, on the same samples app.drift_table draws (50,000 reference rows, and
+    # Deploy: the served demand function, on the same samples the drift check draws (50,000 reference rows, and
     # the last 13 weeks), with its output on the simulated change
-    q, m, theta = M["q"], M["m"], cat[app.DML_E]
+    q, m, theta = M["q"], M["m"], cat[ml.DML_E]
 
     def demand(X):
         e = theta.reindex(X["category"].astype(str)).to_numpy()
-        return np.expm1(q.predict(X[app.PR_CONTROLS]) + e * (np.log(X["price"]) - m.predict(X[app.PR_CONTROLS])))
+        return np.expm1(q.predict(X[ml.PR_CONTROLS]) + e * (np.log(X["price"]) - m.predict(X[ml.PR_CONTROLS])))
 
-    cols = [*app.PR_CONTROLS, "price"]
+    cols = [*ml.PR_CONTROLS, "price"]
     recent = g["week"] >= g["week"].max() - pd.Timedelta(weeks=12)
     ref = g.loc[~recent, cols].sample(min((~recent).sum(), 50_000), random_state=0)
     cur = g.loc[recent, cols].sample(min(recent.sum(), 50_000), random_state=0)
@@ -416,7 +405,7 @@ def lab_pricing(D) -> dict:
                    "category from cross-fitted residuals (double machine learning)"),
          ("Output", "Expected units at the price given"),
          ("Trained on", f"{len(g):,} product-store-weeks, July 2024 to June 2026"),
-         ("Performance", f"Category elasticities within {np.mean(np.abs(cat[app.DML_E] - cat['truth'])):.2f} of "
+         ("Performance", f"Category elasticities within {np.mean(np.abs(cat[ml.DML_E] - cat['truth'])):.2f} of "
                          "the truth (synthetic)"),
          ("Limits", "Regular-price moves within the range seen; no cross-product effects (a cut on one snack "
                     "steals from another)"),
@@ -428,12 +417,12 @@ def lab_pricing(D) -> dict:
     resid_sd = float(M["resid"]["ry"].std())
     se_test = resid_sd / (np.sqrt(20 * 8 * 48 / 6) * .05)
     return dict(
-        kind="pricing", estimators=dict(naive=app.NAIVE_E, pred=app.PRED_E, dml=app.DML_E), cats=app.PR_CATS,
-        controls=app.PR_CONTROLS, features=cols, n_rows=len(g), r2={k: r(v, 3) for k, v in M["r2"].items()},
+        kind="pricing", estimators=dict(naive=ml.NAIVE_E, pred=ml.PRED_E, dml=ml.DML_E), cats=ml.PR_CATS,
+        controls=ml.PR_CONTROLS, features=cols, n_rows=len(g), r2={k: r(v, 3) for k, v in M["r2"].items()},
         cat=est(cat), prod=est(prod),
         base=[dict(product=k, category=row["category"], price=r(row["price"], 3), cost=r(row["cost"], 3),
                    units=r(row["units"]), truth=r(row["truth"], 4)) for k, row in base.iterrows()],
-        guard=app.PR_GUARD, se_test=r(se_test, 4), deploy=deploy, walk=walk("Pricing"))
+        guard=ml.PR_GUARD, se_test=r(se_test, 4), deploy=deploy, walk=walk("Pricing"))
 
 
 # --------------------------------------------------------------------------
@@ -444,9 +433,9 @@ def act_upsell(D) -> dict:
     curves = {k: dict(share=r(x, 4), calls=r(kk), extra=r(extra, 2)) for k, (x, kk, extra) in D["curves"].items()}
     return dict(kind="upsell", curves=curves, uplift="Uplift model (T-learner)", response="Response model",
                 n_test=int(D["n_test"]), n_all=int(len(D["d"])),
-                controls=dict(margin=dict(min=100, max=3000, step=50, value=app.UP_MARGIN),
-                              call=dict(min=10, max=200, step=5, value=app.UP_CALL)),
-                campaigns=app.CAMPAIGNS)
+                controls=dict(margin=dict(min=100, max=3000, step=50, value=ml.UP_MARGIN),
+                              call=dict(min=10, max=200, step=5, value=ml.UP_CALL)),
+                campaigns=ml.CAMPAIGNS)
 
 
 def act_pricing(D) -> dict:
@@ -454,20 +443,20 @@ def act_pricing(D) -> dict:
     prod, base = D["prod"], D["base"]
     plans = {}
     for guard in range(2, 21):
-        plan = app.price_plan(base, prod[app.DML_E], guard)
-        gain = app.margin_gain(plan)
-        naive = app.margin_gain(app.price_plan(base, prod[app.NAIVE_E], guard))
+        plan = ml.price_plan(base, prod[ml.DML_E], guard)
+        gain = ml.margin_gain(plan)
+        naive = ml.margin_gain(ml.price_plan(base, prod[ml.NAIVE_E], guard))
         by = pd.DataFrame({"dml": gain.groupby(plan["category"]).sum(),
-                           "naive": naive.groupby(plan["category"]).sum()}).reindex(app.PR_CATS)
+                           "naive": naive.groupby(plan["category"]).sum()}).reindex(ml.PR_CATS)
         units = (plan["units"] * (plan["new_price"] / plan["price"]) ** plan["truth"]).sum() / plan["units"].sum() - 1
         t = plan.assign(product=plan.index).sort_values("change", key=np.abs, ascending=False)
         plans[str(guard)] = dict(
             margin=r(gain.sum()), margin_naive=r(naive.sum()),
             up=int((plan["change"] > 0.001).sum()), down=int((plan["change"] < -0.001).sum()), units=r(units, 4),
-            by_category=[dict(category=c, dml=r(by.loc[c, "dml"]), naive=r(by.loc[c, "naive"])) for c in app.PR_CATS],
+            by_category=[dict(category=c, dml=r(by.loc[c, "dml"]), naive=r(by.loc[c, "naive"])) for c in ml.PR_CATS],
             prices=[dict(product=str(p.product), category=str(p.category), today=r(p.price, 2),
                          new=r(p.new_price, 2), change=r(p.change, 4)) for p in t.itertuples()])
-    return dict(kind="pricing", default_guard=app.PR_GUARD, plans=plans)
+    return dict(kind="pricing", default_guard=ml.PR_GUARD, plans=plans)
 
 
 def act_incrementality(D) -> dict:
@@ -475,33 +464,33 @@ def act_incrementality(D) -> dict:
     lo, hi = D["ci"]
     return dict(kind="incrementality", lift=r(D["M"]["lift"], 5), lo=r(lo, 5), hi=r(hi, 5),
                 nat_day=r(D["nat_day"], 1), spend_yr=r(D["spend_yr"]), claimed=r(D["claimed"], 5),
-                controls=dict(keep=dict(min=0, max=100, step=10, value=int(app.DEFENSIVE_SHARE * 100)),
-                              margin=dict(min=20, max=80, step=1, value=app.MARGIN_PER_BOOKING)))
+                controls=dict(keep=dict(min=0, max=100, step=10, value=int(ml.DEFENSIVE_SHARE * 100)),
+                              margin=dict(min=20, max=80, step=1, value=ml.MARGIN_PER_BOOKING)))
 
 
 def act_trips(D) -> dict:
     y, rules = D["y_test"], D["quotes"]
-    return dict(kind="trips", n_test=int(len(y)), late_min=app.LATE_MIN, trips_a_year=int(app.TRIPS_A_YEAR),
+    return dict(kind="trips", n_test=int(len(y)), late_min=ml.LATE_MIN, trips_a_year=int(ml.TRIPS_A_YEAR),
                 rules=[dict(rule=k, late=r(np.mean(y > q), 4), over_min=r(np.mean(np.maximum(q - y, 0)), 2))
                        for k, q in rules.items()])
 
 
 def act_lifetime_value(D) -> dict:
-    """3,000 held-out members for the scatter (as the app draws), and the playbook for each group."""
+    """3,000 held-out members for the scatter, and the playbook for each group."""
     te = D["te"]
     vx, vy = np.asarray(D["p"]["Gradient boosting"]), np.asarray(D["v"]["mean"])
-    quad = np.array([app.QUADRANTS[(v >= D["v_thr"], q >= D["r_thr"])][0] for v, q in zip(vy, vx)])
+    quad = np.array([ml.QUADRANTS[(v >= D["v_thr"], q >= D["r_thr"])][0] for v, q in zip(vy, vx)])
     s = np.random.default_rng(0).choice(len(te), 3000, replace=False)
     t = pd.DataFrame({"group": quad, "lapsed": te["lapsed_12m"].to_numpy(), "value": te["clv_3y"].to_numpy()})
     agg = t.groupby("group").agg(members=("value", "size"), lapsed=("lapsed", "mean"), value=("value", "mean"))
     groups = [dict(name=n, action=a, colour=c, members=int(agg.loc[n, "members"]), lapsed=r(agg.loc[n, "lapsed"], 4),
-                   value=r(agg.loc[n, "value"])) for n, a, c in app.QUADRANTS.values()]
+                   value=r(agg.loc[n, "value"])) for n, a, c in ml.QUADRANTS.values()]
     return dict(kind="lifetime-value", r_thr=r(D["r_thr"], 4), v_thr=r(D["v_thr"]), n_test=int(len(te)),
                 n_all=int(len(D["d"])), protect_share=r((quad == "Protect").mean(), 4), groups=groups,
                 points=dict(risk=r(vx[s], 4), value=r(vy[s]), group=quad[s].tolist()))
 
 
-FC_PRESETS = [  # name, scenario arguments; the first is the FY27 plan as the app opens it
+FC_PRESETS = [  # name, scenario arguments; the first is the FY27 plan
     ("The FY27 plan", {}),
     ("Best budget split", None),  # filled from the optimiser
     ("Cut brand by half", dict(brand=-50)),
@@ -520,28 +509,28 @@ def act_forecasting(D) -> dict:
         if args is None:
             args = dict(search=opt["search"], brand=opt["brand"], discount=opt["discount"])
         a = {**base_args, **args}
-        sc = app.scenario(M, d, a["search"], a["brand"], a["discount"], a["fare"], a["routes"], a["init"],
+        sc = ml.scenario(M, d, a["search"], a["brand"], a["discount"], a["fare"], a["routes"], a["init"],
                           a["init_size"])
-        tot = {k: float(sc["dec"][k].sum()) for k in app.BRIDGE}
+        tot = {k: float(sc["dec"][k].sum()) for k in ml.BRIDGE}
         presets.append(dict(name=name, args={k: (bool(v) if isinstance(v, bool) else r(v, 1)) for k, v in a.items()},
                             bookings=r(sc["bookings"]), margin=r(sc["margin_total"]), spend=r(sc["spend"].sum()),
                             contribution=r(sc["contribution"]),
-                            bridge=[dict(step=k, bookings=r(tot[k])) for k in app.BRIDGE]))
+                            bridge=[dict(step=k, bookings=r(tot[k])) for k in ml.BRIDGE]))
 
-    # What the plan hands to other teams, worked out for the FY27 plan (the app's default settings)
-    sc = app.scenario(M, d, 0, 0, 0, 0, True, True, 2.0)
+    # What the plan hands to other teams, worked out for the FY27 plan (no scenario changes)
+    sc = ml.scenario(M, d, 0, 0, 0, 0, True, True, 2.0)
     X, dec = sc["X"], sc["dec"]
-    m = app.fy_months(dec["Forecast"], X["date"])
-    bump = app.scenario(M, d, 0, 0, 0, 1, True, True, 2.0)
-    base_pred = sum(app.seg_predict(M["models"], X).values()).sum()
+    m = ml.fy_months(dec["Forecast"], X["date"])
+    bump = ml.scenario(M, d, 0, 0, 0, 1, True, True, 2.0)
+    base_pred = sum(ml.seg_predict(M["models"], X).values()).sum()
     mroi = []
     for mth in range(1, 13):
         Xb = X.assign(paid_search_k=np.where(X["date"].dt.month == mth, X["paid_search_k"] + 1, X["paid_search_k"]))
-        mroi.append((sum(app.seg_predict(M["models"], Xb).values()).sum() - base_pred) / (X["date"].dt.month == mth).sum())
-    tot = {k: float(dec[k].sum()) for k in app.BRIDGE}
+        mroi.append((sum(ml.seg_predict(M["models"], Xb).values()).sum() - base_pred) / (X["date"].dt.month == mth).sum())
+    tot = {k: float(dec[k].sum()) for k in ml.BRIDGE}
     handoffs = dict(
-        peak_month=str(m.idxmax()), peak_agent_hours=r(m.max() * app.CONTACT_RATE * app.HANDLE_MIN / 60),
-        quiet_agent_hours=r(m.min() * app.CONTACT_RATE * app.HANDLE_MIN / 60),
+        peak_month=str(m.idxmax()), peak_agent_hours=r(m.max() * ml.CONTACT_RATE * ml.HANDLE_MIN / 60),
+        quiet_agent_hours=r(m.min() * ml.CONTACT_RATE * ml.HANDLE_MIN / 60),
         bookings_per_fare_point=r(sc["bookings"] - bump["bookings"]),
         margin_total=r(sc["margin_total"]),
         best_search_months=[pd.Timestamp(2000, i + 1, 1).strftime("%b") for i in np.argsort(mroi)[::-1][:3]],
@@ -561,8 +550,8 @@ def fc_parts(M: dict, d: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     which is linear, so a brand change of b% is a_hist + (1 + b/100) a_plan. The attach-rate Ridge models are linear
     in the new-customer share and log1p(discount), so each rate is a per-day base plus two slopes.
     """
-    X = app.plan_inputs(d)
-    p = d["fy"] == app.FY_PLAN
+    X = ml.plan_inputs(d)
+    p = d["fy"] == ml.FY_PLAN
     mask = d["brand_k"].where(p, 0.0)
     a_plan = mask.ewm(halflife=10).mean()[p].to_numpy()
     a_hist = (d["brand_k"].where(~p, 0.0)).ewm(halflife=10).mean()[p].to_numpy()
@@ -574,14 +563,14 @@ def fc_parts(M: dict, d: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         "a_hist": a_hist, "a_plan": a_plan, "fare": X["fare_index"], "route": X["route_index"],
         "ramp": np.clip((X["date"] - pd.Timestamp("2026-10-01")).dt.days.to_numpy() / 60, 0, 1)})
     coef = {}
-    for s in app.SEGMENTS:
+    for s in ml.SEGMENTS:
         pipe = M["models"][s]
         prep, glm = pipe[0], pipe[-1]
         w = dict(zip(prep.get_feature_names_out(), glm.coef_))
         c = dict(search=w["spend__paid_search_k"], discount=w["spend__discount_k"],
                  brand=w["brand__brand_adstock"] / prep.named_transformers_["brand"].scale_[0],
                  fare=w["market__fare_index"], route=w["market__route_index"])
-        eta = np.log(pipe.predict(X[app.FC_FEATS]))
+        eta = np.log(pipe.predict(X[ml.FC_FEATS]))
         rows[f"rest_{s}"] = eta - (c["search"] * np.log1p(X["paid_search_k"]) + c["discount"] * np.log1p(X["discount_k"])
                                    + c["brand"] * X["brand_adstock"] + c["fare"] * np.log(X["fare_index"])
                                    + c["route"] * np.log(X["route_index"])).to_numpy()
@@ -591,16 +580,16 @@ def fc_parts(M: dict, d: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     for col, m in M["attach"].items():
         base = m.predict(F0)
         rows[f"att_{col.split('_')[0]}"] = base
-        att[col] = dict(name=app.ATTACH[col][0], margin=app.ATTACH[col][1],
+        att[col] = dict(name=ml.ATTACH[col][0], margin=ml.ATTACH[col][1],
                         new_share=float(m.predict(F0.assign(new_share=1.0))[0] - base[0]),
                         disc=float(m.predict(F0.assign(disc=1.0))[0] - base[0]))
-    prev = d.loc[d["fy"] == app.FY_PLAN - 1, "route_index"].iloc[-1]
+    prev = d.loc[d["fy"] == ml.FY_PLAN - 1, "route_index"].iloc[-1]
     return rows, dict(coef=coef, attach=att, route_prev=float(prev), ref=M["ref"])
 
 
 def fc_rebuild(rows: pd.DataFrame, k: dict, search=0.0, brand=0.0, discount=0.0, fare=0.0, routes=True,
                init=True, init_size=2.0) -> dict:
-    """The browser's scenario, in numpy: checked against app.scenario before anything is written."""
+    """The browser's scenario, in numpy: checked against ml.scenario before anything is written."""
     S, Dc = rows["search"] * (1 + search / 100), rows["discount"] * (1 + discount / 100)
     A, Fi = rows["a_hist"] + (1 + brand / 100) * rows["a_plan"], rows["fare"] + fare
     R = rows["route"] if routes else pd.Series(k["route_prev"], index=rows.index)
@@ -614,21 +603,21 @@ def fc_rebuild(rows: pd.DataFrame, k: dict, search=0.0, brand=0.0, discount=0.0,
     share = seg["new"] / tot
     att = sum(np.clip(rows[f"att_{col.split('_')[0]}"] + a["new_share"] * share + a["disc"] * np.log1p(Dc), 0, 1)
               * tot * a["margin"] for col, a in k["attach"].items())
-    margin = tot * (3.2 * Fi * app.COMMISSION + app.BOOKING_FEE) + att
+    margin = tot * (3.2 * Fi * ml.COMMISSION + ml.BOOKING_FEE) + att
     spend = (S + rows["brand"] * (1 + brand / 100) + Dc).sum() * 1000
     return dict(bookings=float(tot.sum()), margin=float(margin.sum()), contribution=float(margin.sum() - spend))
 
 
 def lab_forecasting(D) -> dict:
     M, d, hist, plan, opt = D["M"], D["d"], D["hist"], D["plan"], D["opt"]
-    S = app.SEGMENTS
+    S = ml.SEGMENTS
     fy26 = hist[hist["fy"] == 2026]
 
-    # Predict and Act: the plan, taken apart, and a check that it rebuilds app.scenario exactly
+    # Predict and Act: the plan, taken apart, and a check that it rebuilds ml.scenario exactly
     rows, k = fc_parts(M, d)
     for args in [{}, dict(search=-30, brand=-50, discount=40, fare=3, routes=False, init=True, init_size=4.5),
                  dict(search=opt["search"], brand=opt["brand"], discount=opt["discount"], init=False)]:
-        a, b = fc_rebuild(rows, k, **args), app.scenario(M, d, **args)
+        a, b = fc_rebuild(rows, k, **args), ml.scenario(M, d, **args)
         for key, key2 in (("bookings", "bookings"), ("margin", "margin_total"), ("contribution", "contribution")):
             assert abs(a[key] / b[key2] - 1) < 1e-9, (args, key, a[key], b[key2])
     write_parquet("model/forecasting/plan.parquet", rows)
@@ -636,19 +625,19 @@ def lab_forecasting(D) -> dict:
     # Features: each extra dollar of paid search buys less (a typical FY26 day)
     day = fy26.iloc[[100]]
     g = np.arange(0, 81, 4.0)
-    tot = sum(app.seg_predict(M["models"], pd.concat([day] * len(g)).assign(paid_search_k=g)).values())
+    tot = sum(ml.seg_predict(M["models"], pd.concat([day] * len(g)).assign(paid_search_k=g)).values())
 
     # Model: what each customer type responds to (+10% on each driver, FY26 average day)
     resp = []
     for lbl, col in [("Paid search", "paid_search_k"), ("Discounts", "discount_k"), ("Brand", "brand_adstock"),
                      ("Airfares", "fare_index")]:
-        p0, p1 = app.seg_predict(M["models"], fy26), app.seg_predict(M["models"], fy26.assign(**{col: fy26[col] * 1.1}))
+        p0, p1 = ml.seg_predict(M["models"], fy26), ml.seg_predict(M["models"], fy26.assign(**{col: fy26[col] * 1.1}))
         resp.append(dict(driver=lbl, **{S[s]: r(p1[s].sum() / p0[s].sum() - 1, 4) for s in S}))
 
     # Evaluate: FY26 planned a year ahead, and what the FY25 model says discounts and search added
     bt = M["backtests"][2026]
     order = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6]
-    dec26 = app.decompose(M["backtests"]["fy26_models"]["models"], fy26, M["ref"])
+    dec26 = ml.decompose(M["backtests"]["fy26_models"]["models"], fy26, M["ref"])
     lo, hi = D["month_band"]
     inside = float(np.mean((D["ratios"] >= lo) & (D["ratios"] <= hi)))
 
@@ -656,20 +645,20 @@ def lab_forecasting(D) -> dict:
     B26 = M["backtests"]["fy26_models"]["models"]
     planX = fy26.assign(paid_search_k=fy26["plan_paid_search_k"], discount_k=fy26["plan_discount_k"],
                         fare_index=fy26["plan_fare_index"], route_index=fy26["plan_route_index"])
-    cur, prev = planX.copy(), sum(app.seg_predict(B26, planX).values()).sum()
+    cur, prev = planX.copy(), sum(ml.seg_predict(B26, planX).values()).sum()
     var = [dict(step="FY26 plan", bookings=r(prev))]
     for lbl, col in [("Paid search spend", "paid_search_k"), ("Discount spend", "discount_k"),
                      ("Airfares", "fare_index"), ("Route timing", "route_index")]:
         cur = cur.assign(**{col: fy26[col]})
-        now = sum(app.seg_predict(B26, cur).values()).sum()
+        now = sum(ml.seg_predict(B26, cur).values()).sum()
         var.append(dict(step=lbl, bookings=r(now - prev)))
         prev = now
     var.append(dict(step="Demand not explained", bookings=r(fy26["bookings"].sum() - prev)))
 
     # Deploy: the served driver models on FY26 (reference) and the FY27 plan inputs, with paid search cut 30%
     models = M["models"]
-    score = lambda X: sum(models[s].predict(X[app.FC_FEATS]) for s in S)  # noqa: E731
-    ref, cur = fy26[app.FC_FEATS].copy(), plan["X"][app.FC_FEATS].copy()
+    score = lambda X: sum(models[s].predict(X[ml.FC_FEATS]) for s in S)  # noqa: E731
+    ref, cur = fy26[ml.FC_FEATS].copy(), plan["X"][ml.FC_FEATS].copy()
     simc = cur.assign(paid_search_k=cur["paid_search_k"] * .7)
     dep = pd.concat([ref.assign(split="train", out=score(ref), out_sim=np.nan),
                      cur.assign(split="test", out=score(cur), out_sim=score(simc))], ignore_index=True)
@@ -677,14 +666,14 @@ def lab_forecasting(D) -> dict:
     write_parquet("model/forecasting/deploy.parquet", dep)
     e = D["fy_err"]
     deploy = deploy_info(
-        "fy-plan", score, fy26[app.FC_FEATS], plan["X"][app.FC_FEATS],
+        "fy-plan", score, fy26[ml.FC_FEATS], plan["X"][ml.FC_FEATS],
         [("Purpose", "FY27 flight bookings by day and customer type, split by driver, for planning and targets"),
          ("Model", f"Three PoissonRegressor pipelines (new, returning, recovered), alpha={M['alpha']:g}; "
                    "periodic splines, log spend, fare and route elasticities"),
          ("Output", "Bookings a day per customer type; attachments and margin are computed from them"),
          ("Trained on", f"{len(hist):,} days, FY22 to FY26"),
-         ("Performance", f"12-month total error {np.mean(np.abs(e[app.GLM])):.1%} over three backtest years; "
-                         f"monthly {D['mon_err'][app.GLM]:.1%}"),
+         ("Performance", f"12-month total error {np.mean(np.abs(e[ml.GLM])):.1%} over three backtest years; "
+                         f"monthly {D['mon_err'][ml.GLM]:.1%}"),
          ("Limits", "Synthetic data; lever effects estimated from history, to be confirmed by spend hold-outs; "
                     "initiatives are assumptions"),
          ("Retrain", "Monthly with actuals; re-plan when fares, routes or budgets move")],
@@ -692,9 +681,9 @@ def lab_forecasting(D) -> dict:
 
     cv = M["search"]
     return dict(
-        kind="forecasting", glm=app.GLM, boost=app.BOOST, naive=app.NAIVE, segments=list(S.values()),
-        bridge=app.BRIDGE, features=app.FC_FEATS, n_days=len(hist), alpha=M["alpha"],
-        consts=dict(commission=app.COMMISSION, fee=app.BOOKING_FEE, contact=app.CONTACT_RATE, handle=app.HANDLE_MIN),
+        kind="forecasting", glm=ml.GLM, boost=ml.BOOST, naive=ml.NAIVE, segments=list(S.values()),
+        bridge=ml.BRIDGE, features=ml.FC_FEATS, n_days=len(hist), alpha=M["alpha"],
+        consts=dict(commission=ml.COMMISSION, fee=ml.BOOKING_FEE, contact=ml.CONTACT_RATE, handle=ml.HANDLE_MIN),
         model=dict(coef={S[s]: {kk: r(v, 8) for kk, v in c.items()} for s, c in k["coef"].items()},
                    attach=[dict(col=col.split("_")[0], name=a["name"], margin=a["margin"], new_share=r(a["new_share"], 8),
                                 disc=r(a["disc"], 8)) for col, a in k["attach"].items()],
@@ -707,7 +696,7 @@ def lab_forecasting(D) -> dict:
         cv=[dict(alpha=float(a), score=r(s_, 4), sd=r(sd, 4)) for a, s_, sd in cv.itertuples(index=False)],
         response=resp,
         backtest=[dict(month=pd.Timestamp(2000, m, 1).strftime("%b"), actual=r(bt.loc[m, "actual"]),
-                       glm=r(bt.loc[m, app.GLM]), naive=r(bt.loc[m, app.NAIVE])) for m in order],
+                       glm=r(bt.loc[m, ml.GLM]), naive=r(bt.loc[m, ml.NAIVE])) for m in order],
         band=[r(lo, 4), r(hi, 4)], inside=r(inside, 3),
         added=dict(discounts=r(dec26["Discounts"].sum()), search=r(dec26["Paid search"].sum())),
         fy_range=[r(x) for x in D["fy_range"]], fy26_actual=r(D["fy26_actual"]),
@@ -725,7 +714,7 @@ def half_mask(n: int) -> np.ndarray:
 
 def lab_trips(D) -> dict:
     jan, feb, zones, models = D["jan"], D["feb"], D["zones"], D["models"]
-    F = app.TRIP_FEATS
+    F = ml.TRIP_FEATS
     # zone ids as small ints; the dropoff is dz in the browser files ("do" is an SQL keyword)
     ints = lambda df: df.assign(pu=df["pu"].astype("int16"), dz=df["do"].astype("int16")).drop(columns="do")  # noqa: E731
 
@@ -788,34 +777,34 @@ def lab_trips(D) -> dict:
 
     # Measure: the rider test, sized on the February rates
     y, qt = D["y_test"], D["quotes"]
-    late_m = float(np.mean(y > qt["Model median (P50)"] + app.LATE_MIN))
-    late_b = float(np.mean(y > qt["January route median"] + app.LATE_MIN))
-    n_arm = app.ab_size(late_b, late_m)
+    late_m = float(np.mean(y > qt["Model median (P50)"] + ml.LATE_MIN))
+    late_b = float(np.mean(y > qt["January route median"] + ml.LATE_MIN))
+    n_arm = ml.ab_size(late_b, late_m)
     sizes, tr_mae, va_mae = D["lc"]
     c = D["cands"]
     return dict(
-        kind="trips", features=F, dummy=app.TR_DUMMY, lin=app.TR_LIN, hgb=app.TR_HGB, dows=app.DOW,
+        kind="trips", features=F, dummy=ml.TR_DUMMY, lin=ml.TR_LIN, hgb=ml.TR_HGB, dows=ml.DOW,
         n_jan=len(jan), n_feb=len(feb), n_zones=len(zones), n_pairs=D["n_pairs"], n_sample=TR_SAMPLE,
         n_routes=TR_ROUTES, covered=r(covered, 3), default=dict(pu=161, do=132, dow=1, hour=16),
         pu_means=pu_means,
-        cands=[dict(name=k, mean=r(c[k][0].mean(), 3), sd=r(c[k][0].std(), 3)) for k in (app.TR_DUMMY, app.TR_LIN, app.TR_HGB)],
+        cands=[dict(name=k, mean=r(c[k][0].mean(), 3), sd=r(c[k][0].std(), 3)) for k in (ml.TR_DUMMY, ml.TR_LIN, ml.TR_HGB)],
         lc=dict(sizes=[int(x) for x in sizes], train=[r(x, 3) for x in tr_mae.mean(1)], valid=[r(x, 3) for x in va_mae.mean(1)]),
         mae=r(D["mae"], 3), mae_base=r(D["mae_base"], 3), coverage=r(D["coverage"], 4),
-        pinball=[r(D["pinball"][q], 2) for q in app.QS],
+        pinball=[r(D["pinball"][q], 2) for q in ml.QS],
         by_hour=[dict(hour=int(h), model=r(x["model"], 3), base=r(x["base"], 3)) for h, x in D["by_hour"].iterrows()],
         cover_hour=[r(x, 4) for x in D["cover_hour"].to_numpy()],
         measure=dict(late_base=r(late_b, 4), late_model=r(late_m, 4), n_arm=r(n_arm),
-                     days=int(max(1, np.ceil(2 * n_arm / (app.TRIPS_A_YEAR / 365))))),
-        late_min=app.LATE_MIN, deploy=deploy, walk=walk("Trip times"))
+                     days=int(max(1, np.ceil(2 * n_arm / (ml.TRIPS_A_YEAR / 365))))),
+        late_min=ml.LATE_MIN, deploy=deploy, walk=walk("Trip times"))
 
 
 CASES = {  # name: (train or load, value at stake, Act data, practitioner lab or None while not yet ported)
-    "Upsell": (app.fit_upsell, app.up_value, act_upsell, lab_upsell),
-    "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value, lab_lifetime_value),
-    "Pricing": (app.fit_pricing, app.pr_value, act_pricing, lab_pricing),
-    "Marketing": (app.fit_incrementality, app.in_value, act_incrementality, lab_marketing),
-    "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting, lab_forecasting),
-    "Trip times": (app.fit_trips, app.tr_value, act_trips, lab_trips),
+    "Upsell": (ml.fit_upsell, ml.up_value, act_upsell, lab_upsell),
+    "Lifetime value": (ml.fit_clv, ml.lv_value, act_lifetime_value, lab_lifetime_value),
+    "Pricing": (ml.fit_pricing, ml.pr_value, act_pricing, lab_pricing),
+    "Marketing": (ml.fit_incrementality, ml.in_value, act_incrementality, lab_marketing),
+    "Forecasting": (ml.fit_forecast, ml.fc_value, act_forecasting, lab_forecasting),
+    "Trip times": (ml.fit_trips, ml.tr_value, act_trips, lab_trips),
 }
 MEMBER_FIELDS = ["industry", "task", "question", "why", "data", "synthetic", "public", "practice"]
 
@@ -826,7 +815,6 @@ def main():
     only = ap.parse_args().only
     print(f"Exporting to {OUT.relative_to(HERE)} and {PUB.relative_to(HERE)} "
           "(models from data/cache; a missing model is trained first)")
-    blurbs = step_blurbs()
     copy_raw()
     values = {}
     for name in C.CASE_ORDER:
@@ -839,7 +827,7 @@ def main():
         meta = C.USE_CASES[name]
         write(OUT / "cases" / f"{SLUG[name]}.json", dict(
             slug=SLUG[name], name=name, **{k: meta.get(k) for k in MEMBER_FIELDS}, brief=C.BRIEF[name],
-            value=v, steps=dict(blurbs.get(name, {}), **app.LENS_BLURBS), act=act_fn(D),
+            value=v, steps=dict(C.STEP_BLURBS.get(name, {}), **C.LENS_BLURBS), act=act_fn(D),
             lab=lab_fn(D) if lab_fn else None))
     write_manifest()
     if only:

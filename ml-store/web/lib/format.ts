@@ -10,7 +10,7 @@ export function money(x: number, cur = "A$"): string {
     : `${sign}${cur}${Math.round(a / 1e3).toLocaleString("en-AU")}k`;
 }
 
-/** Dollars as people say them: exact below A$10k, then A$767k or A$2.6m (as aud() in app.py). */
+/** Dollars as people say them: exact below A$10k, then A$767k or A$2.6m (as aud() in models.py). */
 export const aud = (x: number) =>
   Math.abs(x) >= 10_000 ? money(x) : `${x < 0 ? "−" : ""}A$${Math.round(Math.abs(x)).toLocaleString("en-AU")}`;
 
@@ -29,7 +29,7 @@ const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 const glossary = site.glossary as Record<string, string>;
 const terms = Object.keys(glossary).sort((a, b) => b.length - a.length);
 
-/** Escape text, then give the first use of each glossary term a hover definition (as gloss() in app.py). */
+/** Escape text, then give the first use of each glossary term a hover definition. */
 export function gloss(text: string): string {
   let html = esc(text);
   for (const term of terms) {

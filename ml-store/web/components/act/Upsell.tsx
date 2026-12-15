@@ -1,6 +1,6 @@
 "use client";
 // Upsell, Act: how many accounts to call, and which. Profit = extra contracts × margin − calls × cost per call,
-// computed here from the exported curves (as tab_upsell() in app.py), so the sliders are live.
+// computed here from the exported curves, so the sliders are live.
 import { useState } from "react";
 import EChart, { type Option } from "@/components/charts/EChart";
 import { fmtAud, grid, legendBottom, pick, refLine, T } from "@/components/charts/theme";

@@ -1,5 +1,5 @@
 "use client";
-// Pricing, the practitioner lab: tab_pricing() in app.py on DuckDB-WASM. The sales data (raw), the double ML
+// Pricing, the practitioner lab: built on DuckDB-WASM. The sales data (raw), the double ML
 // residuals (resid) and the served demand function's inputs and outputs (deploy) are parquet written by
 // ../export_data.py; the elasticities are small and come with the case JSON. Predict needs no lookup: with an
 // elasticity, units and margin at any price are a formula, so they are computed exactly in the browser.

@@ -1,5 +1,5 @@
 "use client";
-// Trip times, the practitioner lab: tab_trips() in app.py on DuckDB-WASM. The NYC files are 120 MB, so the browser
+// Trip times, the practitioner lab: built on DuckDB-WASM. The NYC files are 120 MB, so the browser
 // gets what each step needs, written by ../export_data.py: a 150,000-trip January sample, every route's January
 // count, the zone names, the encoder's shrinkage, and for Predict the three quantile models scored on the busiest
 // routes × 7 days × 24 hours (grid/trips.parquet, sorted by route so one lookup reads one small row group).

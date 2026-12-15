@@ -1,5 +1,5 @@
 "use client";
-// The Deploy step every case shares (deploy_step() in app.py): artefact, latency, model card, input contract,
+// The Deploy step every case shares: artefact, latency, model card, input contract,
 // a live drift monitor and the serving code. The artefact numbers were measured in Python by export_data.py;
 // the drift monitor runs here: DuckDB loads the training and current rows, and PSI is worked out in the browser.
 import { useEffect, useMemo, useState } from "react";

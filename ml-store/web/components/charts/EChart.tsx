@@ -1,5 +1,5 @@
 "use client";
-// One ECharts canvas, themed as the app (style() in app.py): recessive grid, ink text, Inter, Pixelify for titles.
+// One ECharts canvas, themed as the app: recessive grid, ink text, Inter, Pixelify for titles.
 // Options are merged on update, so a control change animates the chart from its old state to the new one.
 import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
 import {

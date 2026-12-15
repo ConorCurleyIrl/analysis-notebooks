@@ -1,4 +1,4 @@
-// The FY27 planner, exactly as scenario(), decompose() and optimise_budget() in app.py. Each customer type's model
+// The FY27 planner, exactly as scenario(), decompose() and optimise_budget() in models.py. Each customer type's model
 // is a Poisson GLM, so log bookings is the rest of the model plus one term per driver:
 //   c_search log1p(search) + c_discount log1p(discount) + c_brand adstock + c_fare log(fare) + c_route log(route).
 // export_data.py writes the rest per day (model/forecasting/plan.parquet) and the coefficients (case JSON), and

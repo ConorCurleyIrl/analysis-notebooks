@@ -1,5 +1,5 @@
 "use client";
-// Incrementality, Act: how much brand-keyword search to keep. brandCase() is brand_case() from app.py, so the
+// Incrementality, Act: how much brand-keyword search to keep. brandCase() is brand_case() from models.py, so the
 // sliders are live.
 import { useState } from "react";
 import EChart, { type Option } from "@/components/charts/EChart";

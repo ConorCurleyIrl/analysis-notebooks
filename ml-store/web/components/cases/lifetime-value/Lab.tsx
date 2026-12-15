@@ -1,5 +1,5 @@
 "use client";
-// Lifetime value, the practitioner lab: tab_clv() in app.py on DuckDB-WASM. Members (raw), every member scored by
+// Lifetime value, the practitioner lab: built on DuckDB-WASM. Members (raw), every member scored by
 // the five models (scores: lapse by boosting and logistic, value with its P10 and P90) and the models scored over
 // a grid of members (grid) are parquet written by ../export_data.py. Evaluate's metrics (ROC AUC, Brier, R²,
 // coverage) and the fairness check are computed live in SQL, so a filter re-measures everything.

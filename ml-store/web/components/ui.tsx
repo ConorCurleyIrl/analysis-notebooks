@@ -25,7 +25,7 @@ export function Card({ title, caption, children }: { title?: string; caption?: s
   );
 }
 
-/** Label and text rows, as card_rows() in app.py. */
+/** Label and text rows. */
 export function Rows({ items }: { items: [string, string][] }) {
   return (
     <div>

@@ -1,4 +1,4 @@
-// The app's chart colours (MODEL, GOOD, BAD, GREY, INK... in app.py) and small option builders shared by every chart.
+// The app's chart colours and small option builders shared by every chart.
 import { aud, pct } from "@/lib/format";
 
 export const T = {
@@ -27,7 +27,7 @@ export const fmtPts = (v: number) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)
 export const fmtAud = (v: number) => aud(v);
 export const fmtInt = (v: number) => Math.round(v).toLocaleString("en-AU");
 
-/** "The pick": a cone-orange dot with an outline and a label, as marker() in app.py. */
+/** "The pick": a cone-orange dot with an outline and a label. */
 export const pick = (x: number, y: number, label: string) => ({
   type: "scatter", name: label, data: [[x, y]], symbolSize: 15, z: 10,
   itemStyle: { color: T.cone, borderColor: T.outline, borderWidth: 2 },

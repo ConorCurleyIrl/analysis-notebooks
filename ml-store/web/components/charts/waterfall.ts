@@ -1,4 +1,4 @@
-// A bridge (waterfall), as bridge_figure() in app.py: a start total, signed steps, an end total. Drawn as two
+// A bridge (waterfall): a start total, signed steps, an end total. Drawn as two
 // stacked bars, an invisible base and the visible step, so it needs no special chart type.
 import type { Option } from "./EChart";
 import { T } from "./theme";

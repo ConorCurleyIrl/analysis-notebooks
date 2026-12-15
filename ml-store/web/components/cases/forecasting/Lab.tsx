@@ -1,5 +1,5 @@
 "use client";
-// Forecasting, the practitioner lab: tab_forecast() in app.py on DuckDB-WASM. The daily bookings (raw) are queried
+// Forecasting, the practitioner lab: built on DuckDB-WASM. The daily bookings (raw) are queried
 // live; the FY27 plan comes as one row a day with the models' fixed part (model/forecasting/plan.parquet), and
 // ./model.ts rebuilds any scenario from it exactly: the planner, the bridge and the budget optimiser all run here.
 import { useMemo, useState } from "react";

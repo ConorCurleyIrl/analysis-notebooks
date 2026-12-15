@@ -6,7 +6,7 @@ import type { QueryState } from "@/lib/useQuery";
 
 export { Kpis } from "@/components/act/kit";
 
-/** Under a chart: what DuckDB did, in the browser, and how long it took (as duck_note() in app.py). */
+/** Under a chart: what DuckDB did, in the browser, and how long it took. */
 export function DuckNote({ q, source }: { q: QueryState<unknown>; source: string }) {
   if (q.error) return <div className="duck err">Query failed: {q.error}</div>;
   if (q.loading || !q.rows) return <div className="duck">Querying {source} with DuckDB in your browser…</div>;
@@ -112,7 +112,7 @@ export const Toggle = ({ label, on, onChange }: { label: string; on: boolean; on
 
 export const Code = ({ code }: { code: string }) => <pre className="code"><code>{code}</code></pre>;
 
-/** The scikit-learn tools behind a case, linked to their docs (as chips() in app.py). */
+/** The scikit-learn tools behind a case, linked to their docs. */
 export const Chips = ({ tools }: { tools: string[][] }) => (
   <div className="chips">
     {tools.map(([path, name]) => (

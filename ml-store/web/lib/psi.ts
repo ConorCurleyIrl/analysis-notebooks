@@ -1,4 +1,4 @@
-// Population stability index, as psi() in app.py: how far a column's distribution has moved from training.
+// Population stability index: how far a column's distribution has moved from training.
 // Numeric columns with more than `bins` distinct values use decile edges of the reference (numpy's linear
 // quantiles, open-ended at both ends, right-closed bins as pd.cut); anything else is compared as categories,
 // keeping the reference's `top` most common values and pooling the rest as "other".
