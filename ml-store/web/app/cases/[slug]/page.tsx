@@ -4,7 +4,9 @@ import LifetimeValue from "@/components/act/LifetimeValue";
 import Pricing from "@/components/act/Pricing";
 import Trips from "@/components/act/Trips";
 import Upsell from "@/components/act/Upsell";
-import Tabs from "@/components/Tabs";
+import CaseViews from "@/components/CaseViews";
+import LabStep from "@/components/cases/LabStep";
+import { Chips, Code } from "@/components/lab/kit";
 import { Card, Finding, G, Rows } from "@/components/ui";
 import { type CaseData, getCase, LAB_URL, labLink, money, payback, site } from "@/lib/data";
 
@@ -72,10 +74,11 @@ function Frame({ b }: { b: Record<string, string> }) {
   );
 }
 
-function Measure({ b }: { b: Record<string, string> }) {
+function Measure({ b, extra }: { b: Record<string, string>; extra?: React.ReactNode }) {
   return (
     <>
       <Finding text={b.measure_finding} />
+      {extra && <div style={{ marginBottom: "1rem" }}>{extra}</div>}
       <Card title="Proving the value after launch" caption="A model is a cost until its benefit is measured against a control.">
         <Rows
           items={[["Proof", b.proof], ["Measure", b.kpi], ["Early signal", b.leading], ["Model health", b.health],
@@ -85,6 +88,32 @@ function Measure({ b }: { b: Record<string, string> }) {
     </>
   );
 }
+
+/** Practitioner view, after the steps: the design in five steps, the core scikit-learn code, and what to try. */
+function HowBuilt({ w }: { w: NonNullable<CaseData["lab"]>["walk"] }) {
+  return (
+    <div style={{ marginTop: "1rem" }}>
+      <Card title="How it's built" caption="The design in five steps, with the core scikit-learn code.">
+        <div className="grid" style={{ marginBottom: 0 }}>
+          <div>
+            {w.steps.map(([title, body], i) => (
+              <div className="step" key={title}>
+                <div className="step-n">{i + 1}</div>
+                <div><b>{title}</b><br /><span dangerouslySetInnerHTML={{ __html: body }} /></div>
+              </div>
+            ))}
+            <div className="card-title" style={{ marginTop: ".8rem" }}>Try this</div>
+            <ul className="list">{w.try_this.map((t) => <li key={t} dangerouslySetInnerHTML={{ __html: t }} />)}</ul>
+            <Chips tools={w.tools} />
+          </div>
+          <Code code={w.code} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+const PRO_STEPS = ["Frame", "Data", "Explore", "Features", "Model", "Evaluate", "Predict", "Act", "Deploy", "Measure"];
 
 // The Act step of each case, picked by the kind the export writes
 const ACTS: Record<string, React.ComponentType<{ a: never }>> = {
@@ -99,8 +128,22 @@ function Act({ c }: { c: CaseData }) {
 
 export default async function CasePage({ params }: { params: Promise<{ slug: string }> }) {
   const c = getCase((await params).slug);
-  const steps = ["Frame", "Act", "Measure"];
-  const panels = [<Frame key="f" b={c.brief} />, <Act key="a" c={c} />, <Measure key="m" b={c.brief} />];
+  const withBlurb = (labels: string[], panels: React.ReactNode[]) => ({
+    labels,
+    panels: panels.map((p, i) => (
+      <div key={labels[i]}>
+        <div className="step-blurb"><G text={c.steps[labels[i]] ?? ""} /></div>
+        {p}
+      </div>
+    )),
+  });
+  const exec = withBlurb(["Frame", "Act", "Measure"],
+    [<Frame key="f" b={c.brief} />, <Act key="a" c={c} />, <Measure key="m" b={c.brief} />]);
+  const pro = c.lab ? withBlurb(PRO_STEPS, PRO_STEPS.map((s) =>
+    s === "Frame" ? <Frame key={s} b={c.brief} />
+      : s === "Act" ? <Act key={s} c={c} />
+        : s === "Measure" ? <Measure key={s} b={c.brief} extra={<LabStep slug={c.slug} step="Measure" />} />
+          : <LabStep key={s} slug={c.slug} step={s} />)) : null;
   return (
     <>
       <div className="eyebrow">
@@ -119,19 +162,9 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
       {c.practice && <div className="practice"><b>From experience.</b> {c.practice}</div>}
       <ValueStrip c={c} />
       <div style={{ marginTop: "1rem" }}>
-        <Tabs
-          label="Step"
-          numbered
-          labels={steps}
-          panels={panels.map((p, i) => (
-            <div key={steps[i]}>
-              <div className="step-blurb">{c.steps[steps[i]]}</div>
-              {p}
-            </div>
-          ))}
-        />
+        <CaseViews exec={exec} pro={pro} proFooter={c.lab && <HowBuilt w={c.lab.walk} />} />
       </div>
-      {LAB_URL && (
+      {LAB_URL && !c.lab && (
         <div style={{ marginTop: "1rem" }}>
         <Card title="See the full build" caption="Data, features, model, evaluation and deployment, with the scikit-learn code.">
           <a className="button" href={labLink(c.slug)} target="_blank" rel="noreferrer">Open {c.name} in the practitioner lab →</a>

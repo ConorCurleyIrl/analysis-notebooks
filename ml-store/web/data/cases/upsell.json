@@ -1017,5 +1017,461 @@
    }
   },
   "campaigns": 2
+ },
+ "lab": {
+  "kind": "upsell",
+  "features": [
+   "industry",
+   "state",
+   "metro",
+   "platform",
+   "integrated",
+   "account_age_months",
+   "parcels_per_month",
+   "growth_yoy",
+   "avg_weight_kg",
+   "express_share",
+   "international_share",
+   "returns_rate",
+   "regional_share",
+   "late_delivery_rate",
+   "support_tickets_90d",
+   "spend_12m"
+  ],
+  "n_all": 50000,
+  "n_train": 35000,
+  "n_test": 15000,
+  "ate": 0.06205,
+  "true_ate": 0.06168,
+  "arm_auc": {
+   "Called": {
+    "mean": 0.8381,
+    "std": 0.0081
+   },
+   "Not called": {
+    "mean": 0.7676,
+    "std": 0.0028
+   }
+  },
+  "learners": [
+   {
+    "name": "Random",
+    "extra": 279.2
+   },
+   {
+    "name": "Response model",
+    "extra": 1079.1
+   },
+   {
+    "name": "S-learner (one model)",
+    "extra": 1171.6
+   },
+   {
+    "name": "T-learner (two models)",
+    "extra": 1140.1
+   },
+   {
+    "name": "True uplift (synthetic)",
+    "extra": 1209.1
+   }
+  ],
+  "roles": [
+   {
+    "feature": "industry",
+    "type": "category",
+    "how": "native categories (categorical_features='from_dtype')",
+    "distinct": 8
+   },
+   {
+    "feature": "state",
+    "type": "category",
+    "how": "native categories (categorical_features='from_dtype')",
+    "distinct": 8
+   },
+   {
+    "feature": "metro",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 2
+   },
+   {
+    "feature": "platform",
+    "type": "category",
+    "how": "native categories (categorical_features='from_dtype')",
+    "distinct": 6
+   },
+   {
+    "feature": "integrated",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 2
+   },
+   {
+    "feature": "account_age_months",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 158
+   },
+   {
+    "feature": "parcels_per_month",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 740
+   },
+   {
+    "feature": "growth_yoy",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 211
+   },
+   {
+    "feature": "avg_weight_kg",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 1240
+   },
+   {
+    "feature": "express_share",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 619
+   },
+   {
+    "feature": "international_share",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 431
+   },
+   {
+    "feature": "returns_rate",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 421
+   },
+   {
+    "feature": "regional_share",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 921
+   },
+   {
+    "feature": "late_delivery_rate",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 326
+   },
+   {
+    "feature": "support_tickets_90d",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 10
+   },
+   {
+    "feature": "spend_12m",
+    "type": "number",
+    "how": "used as is: trees need no scaling",
+    "distinct": 25086
+   },
+   {
+    "feature": "offered",
+    "type": "flag",
+    "how": "S-learner feature; T-learner splits the data on it",
+    "distinct": 2
+   }
+  ],
+  "segments": [
+   "Persuadable",
+   "Sure thing",
+   "Lost cause",
+   "Sleeping dog"
+  ],
+  "grid": {
+   "axes": {
+    "parcels": [
+     5,
+     10,
+     15,
+     20,
+     25,
+     30,
+     35,
+     40,
+     45,
+     50,
+     60,
+     70,
+     80,
+     90,
+     105,
+     120,
+     140,
+     160,
+     190,
+     215,
+     250,
+     290,
+     335,
+     385,
+     450,
+     520,
+     600,
+     690,
+     800
+    ],
+    "growth": [
+     -30,
+     0,
+     20,
+     60
+    ],
+    "express": [
+     0,
+     10,
+     25,
+     50
+    ],
+    "late": [
+     0,
+     4,
+     10,
+     20
+    ],
+    "tickets": [
+     0,
+     1,
+     3,
+     6
+    ],
+    "integrated": [
+     0,
+     1
+    ],
+    "industry": [
+     "B2B supplies",
+     "Books & hobbies",
+     "Electronics",
+     "Fashion & apparel",
+     "Food & beverage",
+     "Health & beauty",
+     "Home & garden",
+     "Marketplace seller"
+    ],
+    "platform": [
+     "Amazon",
+     "None (manual)",
+     "Other platform",
+     "Shopify",
+     "WooCommerce",
+     "eBay"
+    ]
+   },
+   "secs": 5.38,
+   "rows": 712704,
+   "defaults": {
+    "parcels": 90,
+    "growth": 20,
+    "express": 10,
+    "late": 4,
+    "tickets": 1,
+    "integrated": 1,
+    "industry": 0,
+    "platform": 0
+   }
+  },
+  "measure": {
+   "called": 0.4639,
+   "not_called": 0.2105,
+   "holdout": 1771,
+   "list_size": 15000
+  },
+  "deploy": {
+   "size_mb": 0.27,
+   "load_ms": 178,
+   "latency_ms": 47.7,
+   "rows_s": 60000,
+   "sk_version": "1.10.0",
+   "card": [
+    [
+     "Purpose",
+     "Rank accounts by how much a sales call changes their chance of signing"
+    ],
+    [
+     "Model",
+     "T-learner: two HistGradientBoostingClassifiers, one per arm of a randomised campaign"
+    ],
+    [
+     "Output",
+     "Uplift in the probability of signing within 90 days (can be negative)"
+    ],
+    [
+     "Trained on",
+     "35,000 synthetic accounts from the Q4 2025 campaign"
+    ],
+    [
+     "Performance",
+     "Top 30% by uplift: 1,140 extra contracts vs 1,079 for the response list"
+    ],
+    [
+     "Limits",
+     "Valid only for the offer that was tested; a new offer needs a new randomised test"
+    ],
+    [
+     "Retrain",
+     "After every campaign, keeping a random hold-out group so uplift stays measurable"
+    ]
+   ],
+   "sim_label": "30% more parcels and one more support ticket per account",
+   "contract": [
+    {
+     "Feature": "industry",
+     "Type": "category",
+     "Accepted values (from training)": "8 known values, e.g. Fashion & apparel, Marketplace seller, Health & beauty",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "state",
+     "Type": "category",
+     "Accepted values (from training)": "8 known values, e.g. NSW, VIC, QLD",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "metro",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "platform",
+     "Type": "category",
+     "Accepted values (from training)": "6 known values, e.g. Shopify, None (manual), eBay",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "integrated",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "account_age_months",
+     "Type": "integer",
+     "Accepted values (from training)": "1 to 177",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "parcels_per_month",
+     "Type": "integer",
+     "Accepted values (from training)": "1 to 1,500",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "growth_yoy",
+     "Type": "number",
+     "Accepted values (from training)": "-0.8 to 1.41",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "avg_weight_kg",
+     "Type": "number",
+     "Accepted values (from training)": "0.07 to 29.04",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "express_share",
+     "Type": "number",
+     "Accepted values (from training)": "0 to 0.803",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "international_share",
+     "Type": "number",
+     "Accepted values (from training)": "0 to 0.606",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "returns_rate",
+     "Type": "number",
+     "Accepted values (from training)": "0 to 0.519",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "regional_share",
+     "Type": "number",
+     "Accepted values (from training)": "0.001 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "late_delivery_rate",
+     "Type": "number",
+     "Accepted values (from training)": "0.001 to 0.433",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "support_tickets_90d",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 9",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "spend_12m",
+     "Type": "number",
+     "Accepted values (from training)": "157 to 5.405e+05",
+     "Missing": "0.0%"
+    }
+   ],
+   "serving": "# serve.py: load once at start-up, validate every request, score\nimport joblib\nimport pandas as pd\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\nartefact = joblib.load(\"upsell-sklearn-1.10.0.joblib\")   # trained offline; pin scikit-learn==1.10.0\napp = FastAPI()\n\nclass Row(BaseModel):                       # the input contract, enforced by pydantic\n    industry: str\n    state: str\n    metro: int\n    platform: str\n    integrated: int\n    account_age_months: int\n    parcels_per_month: int\n    growth_yoy: float\n    avg_weight_kg: float\n    express_share: float\n    international_share: float\n    returns_rate: float\n    regional_share: float\n    late_delivery_rate: float\n    support_tickets_90d: int\n    spend_12m: float\n\n@app.post(\"/score\")\ndef score(rows: list[Row]) -> list[float]:\n    X = pd.DataFrame([r.model_dump() for r in rows])\n    return artefact['called'].predict_proba(X)[:, 1] - artefact['not_called'].predict_proba(X)[:, 1].tolist()"
+  },
+  "walk": {
+   "steps": [
+    [
+     "Frame it",
+     "The target is the extra chance of signing that a call creates: the difference between two outcomes, and only one of them is ever seen for each account."
+    ],
+    [
+     "Use the experiment",
+     "The call was randomised, so called and not-called accounts are comparable. Without randomisation, uplift cannot be estimated honestly."
+    ],
+    [
+     "Two models (T-learner)",
+     "One <code>HistGradientBoostingClassifier</code> on called accounts and a <code>clone</code> on the rest. Uplift is the difference of their probabilities."
+    ],
+    [
+     "The usual approach",
+     "A response model ranks by the chance of signing when called. It is exactly the first of those two models, and it finds the sure things and misses the persuadables."
+    ],
+    [
+     "Evaluate as a campaign",
+     "Uplift curves on held-out accounts: extra signings when the top x% are called, measured from the randomised split, then turned into profit with a margin per contract and a cost per call."
+    ]
+   ],
+   "code": "params = dict(categorical_features=\"from_dtype\", max_leaf_nodes=15,\n              min_samples_leaf=100, learning_rate=0.05, max_iter=300)\ncalled = HistGradientBoostingClassifier(**params).fit(X_tr[t_tr], y_tr[t_tr])\nnot_called = clone(called).fit(X_tr[~t_tr], y_tr[~t_tr])\n\nuplift = called.predict_proba(X_te)[:, 1] - not_called.predict_proba(X_te)[:, 1]\nresponse = called.predict_proba(X_te)[:, 1]          # the usual propensity list\n\n# extra signings if the top k accounts by score were called (randomised test set)\no = np.argsort(-uplift)\nrate_called = np.cumsum(y_te[o] & t_te[o]) / np.cumsum(t_te[o])\nrate_not = np.cumsum(y_te[o] & ~t_te[o]) / np.cumsum(~t_te[o])\nextra = (rate_called - rate_not) * np.arange(1, len(o) + 1)",
+   "tools": [
+    [
+     "sklearn.ensemble.HistGradientBoostingClassifier",
+     "HistGradientBoostingClassifier"
+    ],
+    [
+     "sklearn.base.clone",
+     "clone"
+    ],
+    [
+     "sklearn.model_selection.train_test_split",
+     "train_test_split"
+    ],
+    [
+     "sklearn.model_selection.StratifiedKFold",
+     "StratifiedKFold"
+    ],
+    [
+     "sklearn.model_selection.cross_validate",
+     "cross_validate"
+    ]
+   ],
+   "try_this": [
+    "Slide <b>parcels per month</b> from 10 to 500: the call matters most between about 50 and 150, big enough to care about price, small enough to have no contract yet.",
+    "Raise <b>support tickets</b> to 4: the uplift turns negative, a sleeping dog best left alone.",
+    "Raise the <b>cost per call</b>: the best campaign shrinks, and the response-model list loses money long before the uplift list does."
+   ]
+  }
  }
 }

@@ -436,7 +436,7 @@ def chips(tools):
                         for p, label in tools), unsafe_allow_html=True)
 
 
-# All text, cases and assumptions live in content.py (pure data, shared with export_json.py)
+# All text, cases and assumptions live in content.py (pure data, shared with export_data.py)
 from content import (
     AUD_PER_USD, BRIEF, BUILD_COST, BUILD_WEEKS, CASE_ORDER, DECLINED, DEFAULT_VALUES, GLOSSARY, INDUSTRIES,
     LEVER_TREE, MATRIX, MATRIX_COLS, METHOD_NOTES, PAGES, PATTERNS, RUBRIC, RUN_COST, TRAPS, USE_CASES,
@@ -3702,7 +3702,7 @@ CASE_SLUGS.update(incrementality="Marketing", trips="Trip times")  # links share
 
 
 def main():
-    """Draw the app. Runs only under Streamlit, so export_json.py can import the models without a page."""
+    """Draw the app. Runs only under Streamlit, so export_data.py can import the models without a page."""
     st.set_page_config(page_title="The Value Case", page_icon="🟧", layout="wide",
                        initial_sidebar_state="collapsed")
     st.markdown(STYLE, unsafe_allow_html=True)

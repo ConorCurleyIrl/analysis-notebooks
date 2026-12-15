@@ -1,6 +1,6 @@
 """The Value Case: all text, cases and assumptions, kept apart from the Streamlit UI.
 
-Pure data (dicts and lists, no Streamlit), so app.py and export_json.py read the same source.
+Pure data (dicts and lists, no Streamlit), so app.py and export_data.py read the same source.
 """
 
 # ==========================================================================

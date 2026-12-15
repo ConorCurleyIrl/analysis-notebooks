@@ -1,0 +1,39 @@
+{
+ "files": [
+  {
+   "name": "grid/upsell.parquet",
+   "url": "/data/grid/upsell.parquet?v=90f6ff49fc",
+   "bytes": 1891716
+  },
+  {
+   "name": "model/upsell/scores.parquet",
+   "url": "/data/model/upsell/scores.parquet?v=87dcb9ba9f",
+   "bytes": 1226425
+  },
+  {
+   "name": "grocery_prices.parquet",
+   "url": "/data/raw/grocery_prices.parquet?v=b59ea4e097",
+   "bytes": 1269139
+  },
+  {
+   "name": "health_members.parquet",
+   "url": "/data/raw/health_members.parquet?v=5ecc85485f",
+   "bytes": 1314408
+  },
+  {
+   "name": "parcel_shippers.parquet",
+   "url": "/data/raw/parcel_shippers.parquet?v=df670812ff",
+   "bytes": 1030404
+  },
+  {
+   "name": "travelbooker_daily.parquet",
+   "url": "/data/raw/travelbooker_daily.parquet?v=a7b61ccccb",
+   "bytes": 87806
+  },
+  {
+   "name": "travelbooker_geo.parquet",
+   "url": "/data/raw/travelbooker_geo.parquet?v=ffd4ea3f6b",
+   "bytes": 39618
+  }
+ ]
+}

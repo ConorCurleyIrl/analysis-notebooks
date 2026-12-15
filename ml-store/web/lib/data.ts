@@ -1,4 +1,4 @@
-// Everything the site shows comes from data/, written by ../export_json.py. Read at build time only.
+// Everything the site shows comes from data/, written by ../export_data.py. Read at build time only.
 import fs from "node:fs";
 import path from "node:path";
 import site from "@/data/site.json";
@@ -33,6 +33,12 @@ export type CaseData = {
   };
   steps: Record<string, string>;
   act: unknown; // each case has its own shape; the Act components read it
+  /** The practitioner lab's small numbers (null until a case's lab is ported); its rows are parquet in public/data. */
+  lab: {
+    kind: string;
+    walk: { steps: string[][]; code: string; tools: string[][]; try_this: string[] };
+    [k: string]: unknown;
+  } | null;
 };
 
 export function getCase(slug: string): CaseData {

@@ -1,0 +1,427 @@
+"""Write the data behind the Value Case site (Next.js, in ./web): JSON for text and small numbers, parquet for rows.
+
+Python does the training and scoring once, offline; the site reads these files and queries the parquet in the
+browser with DuckDB-WASM, so Vercel never runs Python. Run it after any change to the models, the data or
+content.py, then commit web/data and web/public/data:
+
+    python export_data.py                 # every case
+    python export_data.py --only upsell   # one case (the site and manifest still list every file on disk)
+
+It uses the same code and trained models as the Streamlit app (data/cache), so the site and the app always agree.
+Outputs:
+    web/data/site.json             text and assumptions from content.py, the portfolio, levers, patterns and glossary
+    web/data/cases/<slug>.json     one per case: brief, value at stake, the Act step's numbers and the lab's small numbers
+    web/data/manifest.json         every parquet file the browser may query, with a content hash for cache-busting
+    web/public/data/raw/           the datasets, as the app reads them (Explore and Data query them live)
+    web/public/data/model/<slug>/  row-level model output: scores on every row, for Evaluate and Deploy
+    web/public/data/grid/<slug>    Predict: the model scored over a grid of inputs, looked up by the controls
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import itertools
+import json
+import logging
+import shutil
+import time
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+logging.getLogger("streamlit").setLevel(logging.ERROR)  # "no runtime" notices: expected outside `streamlit run`
+
+import app  # noqa: E402  (the models; importing it draws nothing, see app.main)
+import content as C  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "web" / "data"
+PUB = HERE / "web" / "public" / "data"  # served as /data/... and queried by DuckDB-WASM over HTTP range requests
+SLUG = {n: n.lower().replace(" ", "-") for n in C.CASE_ORDER}
+
+
+# --------------------------------------------------------------------------
+# Helpers
+# --------------------------------------------------------------------------
+def r(x, nd=0):
+    """Round for JSON: whole dollars and counts by default, more places for rates."""
+    if isinstance(x, (list, tuple, np.ndarray, pd.Series)):
+        return [r(v, nd) for v in list(x)]
+    if x is None or (isinstance(x, float) and np.isnan(x)):
+        return None
+    v = round(float(x), nd)
+    return int(v) if nd <= 0 else v
+
+
+def write(path: Path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(f"  {path.relative_to(HERE)}  {path.stat().st_size / 1024:,.0f} KB")
+
+
+def step_blurbs() -> dict:
+    """The one-line description of each step, read from the stepper() calls in app.py (all plain strings)."""
+    out = {}
+    for node in ast.walk(ast.parse((HERE / "app.py").read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "stepper":
+            out[node.args[0].value] = ast.literal_eval(node.args[2])
+    return out
+
+
+def value_at_stake(name: str, v: dict) -> dict:
+    """The value strip: the same sums as app.value_strip, without drawing it."""
+    build, run = C.BUILD_COST[name], C.RUN_COST[name]
+    months = C.payback_months(build, run, v["value"])
+    fx = C.AUD_PER_USD if v["cur"] == "US$" else 1
+    return dict(value=r(v["value"], -3), cur=v["cur"], value_aud=r(v["value"] * fx, -3),
+                value_sub=v["value_sub"], measure_sub=v["measure_sub"], note=v.get("note"),
+                assumptions=v["assumptions"], build=build, run=run, weeks=C.BUILD_WEEKS[name],
+                payback_months=r(months, 1))
+
+
+# --------------------------------------------------------------------------
+# Parquet for the browser
+# --------------------------------------------------------------------------
+def write_parquet(rel: str, df: pd.DataFrame, row_group_size: int | None = None):
+    """Columnar, zstd-compressed. Sorted keys plus small row groups let DuckDB-WASM fetch only what a query needs."""
+    path = PUB / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(path, index=False, compression="zstd", row_group_size=row_group_size)
+    print(f"  {path.relative_to(HERE)}  {path.stat().st_size / 1024:,.0f} KB  ({len(df):,} rows)")
+
+
+def copy_raw():
+    """The synthetic datasets, byte for byte: the Data and Explore steps query them as the app does."""
+    for src in sorted((HERE / "data" / "synthetic").glob("*.parquet")):
+        dst = PUB / "raw" / src.name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+        print(f"  {dst.relative_to(HERE)}  {dst.stat().st_size / 1024:,.0f} KB")
+
+
+def write_manifest():
+    """Every parquet file under public/data. The browser registers each under the name SQL uses: a dataset by its
+    file name (FROM 'parcel_shippers.parquet'), model output by its path (FROM 'grid/upsell.parquet'). The hash in
+    the URL lets the CDN cache every file for good."""
+    files = []
+    for p in sorted(PUB.rglob("*.parquet")):
+        rel = p.relative_to(PUB).as_posix()
+        digest = hashlib.sha256(p.read_bytes()).hexdigest()[:10]
+        files.append(dict(name=rel.removeprefix("raw/"), url=f"/data/{rel}?v={digest}", bytes=p.stat().st_size))
+    write(OUT / "manifest.json", dict(files=files))
+
+
+def deploy_info(cache_name: str, score, X_ref: pd.DataFrame, X_cur: pd.DataFrame, card, sim_label: str, call: str):
+    """What app.deploy_step measures and shows, as numbers and text. Drift is worked out live in the browser."""
+    size_mb, load_s = app.artefact_stats(cache_name)
+    lat = []
+    for i in range(25):
+        row = X_cur.iloc[[i * 7 % len(X_cur)]]
+        t0 = time.perf_counter()
+        score(row)
+        lat.append((time.perf_counter() - t0) * 1000)
+    batch = pd.concat([X_cur] * (10_000 // len(X_cur) + 1)).iloc[:10_000]
+    t0 = time.perf_counter()
+    score(batch)
+    rows_s = 10_000 / (time.perf_counter() - t0)
+    contract = app.input_contract(cache_name, X_ref)
+    return dict(size_mb=r(size_mb, 2), load_ms=r(load_s * 1000), latency_ms=r(np.median(lat), 1), rows_s=r(rows_s, -2),
+                sk_version=app.SK_VERSION, card=[list(x) for x in card], sim_label=sim_label,
+                contract=contract.to_dict("records"), serving=app.serving_code(cache_name, X_ref, call))
+
+
+def walk(name: str) -> dict:
+    """The practitioner extras from content.py: the five design steps, the core code, the tools and what to try."""
+    m = C.USE_CASES[name]
+    return dict(steps=[list(s) for s in m["steps"]], code=m["code"], tools=[list(t) for t in m["tools"]],
+                try_this=m["try_this"])
+
+
+# --------------------------------------------------------------------------
+# The practitioner lab of each case: small numbers to JSON, rows to parquet
+# --------------------------------------------------------------------------
+UP_GRID = dict(  # Predict snaps each control to these values; parcels is the chart's x axis, so it is finer
+    parcels=[int(x) for x in np.unique(np.round(np.geomspace(5, 800, 36) / 5) * 5)],
+    growth=[-30, 0, 20, 60], express=[0, 10, 25, 50], late=[0, 4, 10, 20], tickets=[0, 1, 3, 6], integrated=[0, 1])
+
+
+def lab_upsell(D) -> dict:
+    M, d, tr, te = D["M"], D["d"], D["tr"], D["te"]
+    F = app.U_FEATS
+
+    def arms(X):
+        return M["not_called"].predict_proba(X[F])[:, 1], M["called"].predict_proba(X[F])[:, 1]
+
+    def sim(X):  # the Deploy step's simulated drift, as app.tab_upsell defines it
+        return X.assign(parcels_per_month=(X["parcels_per_month"] * 1.3).round(),
+                        support_tickets_90d=X["support_tickets_90d"] + 1)
+
+    # Every account scored, with its split and (for test rows) its position, so SQL can rank exactly as numpy did
+    p0, p1 = arms(d)
+    s_up = (M["s_learner"].predict_proba(d[F].assign(offered=1))[:, 1]
+            - M["s_learner"].predict_proba(d[F].assign(offered=0))[:, 1])
+    sp0, sp1 = arms(sim(te[F]))
+    pos = pd.Series(np.arange(len(te)), index=te.index)
+    scores = pd.DataFrame({
+        "account_id": d["account_id"].to_numpy(), "split": np.where(d.index.isin(te.index), "test", "train"),
+        "ord": pos.reindex(d.index).to_numpy(), "p0": p0.astype("float32"), "p1": p1.astype("float32"),
+        "s_uplift": s_up.astype("float32"),
+        "p0_sim": pd.Series(sp0, index=te.index).reindex(d.index).astype("float32").to_numpy(),
+        "p1_sim": pd.Series(sp1, index=te.index).reindex(d.index).astype("float32").to_numpy()})
+    scores["ord"] = scores["ord"].astype("Int32")
+    write_parquet("model/upsell/scores.parquet", scores)
+
+    # Predict: a typical account (medians and most common values, as app.upsell_account) over the control grid
+    base = {c: (d[c].mode().iat[0] if isinstance(d[c].dtype, pd.CategoricalDtype) else float(d[c].median())) for c in F}
+    inds, plats = list(d["industry"].cat.categories), list(d["platform"].cat.categories)
+    G = UP_GRID
+    keys = pd.DataFrame(list(itertools.product(range(len(inds)), range(len(plats)), G["integrated"], G["tickets"],
+                                               G["late"], G["express"], G["growth"], G["parcels"])),
+                        columns=["industry", "platform", "integrated", "tickets", "late", "express", "growth",
+                                 "parcels"])
+    X = pd.DataFrame({c: np.repeat(base[c], len(keys)) for c in F})
+    for c in F:
+        if isinstance(d[c].dtype, pd.CategoricalDtype):
+            X[c] = pd.Categorical(X[c], categories=d[c].cat.categories)
+    X["industry"] = pd.Categorical.from_codes(keys["industry"], categories=d["industry"].cat.categories)
+    X["platform"] = pd.Categorical.from_codes(keys["platform"], categories=d["platform"].cat.categories)
+    X = X.assign(parcels_per_month=keys["parcels"], growth_yoy=keys["growth"] / 100,
+                 express_share=keys["express"] / 100, late_delivery_rate=keys["late"] / 100,
+                 support_tickets_90d=keys["tickets"], integrated=keys["integrated"])
+    X["spend_12m"] = app.shipper_spend(X["parcels_per_month"], base["avg_weight_kg"], X["express_share"],
+                                       base["international_share"])
+    t0 = time.perf_counter()
+    g0, g1 = arms(X)
+    grid_secs = time.perf_counter() - t0
+    grid = keys.astype("int16").assign(p0=np.round(g0 * 10000).astype("uint16"), p1=np.round(g1 * 10000).astype("uint16"))
+    # Sorted by every control but parcels: one lookup is one run of len(parcels) rows inside a single row group
+    write_parquet("grid/upsell.parquet", grid, row_group_size=len(G["parcels"]) * 4 ** 4 * 2)
+
+    # Model step: the learner comparison and each arm's cross-validated AUC
+    L = D["learners"]
+    roles = [dict(feature=c, type="category" if isinstance(d[c].dtype, pd.CategoricalDtype) else "number",
+                  how=("native categories (categorical_features='from_dtype')"
+                       if isinstance(d[c].dtype, pd.CategoricalDtype) else "used as is: trees need no scaling"),
+                  distinct=int(d[c].nunique())) for c in F]
+    roles.append(dict(feature="offered", type="flag", how="S-learner feature; T-learner splits the data on it",
+                      distinct=2))
+
+    # Measure: the hold-out the proof needs (as app.tab_upsell's Measure step)
+    e0, e1 = arms(te)
+    top = (e1 - e0) >= np.quantile(e1 - e0, 0.7)
+    t, yy = te["offered"].to_numpy() == 1, te["converted_90d"].to_numpy() == 1
+    m1, m0 = float(yy[top & t].mean()), float(yy[top & ~t].mean())
+    hold = 1.96 ** 2 * (m1 * (1 - m1) + m0 * (1 - m0)) / 0.03 ** 2
+
+    called, not_called = M["called"], M["not_called"]
+    deploy = deploy_info(
+        "upsell", lambda X: called.predict_proba(X[F])[:, 1] - not_called.predict_proba(X[F])[:, 1], tr[F], te[F],
+        [("Purpose", "Rank accounts by how much a sales call changes their chance of signing"),
+         ("Model", "T-learner: two HistGradientBoostingClassifiers, one per arm of a randomised campaign"),
+         ("Output", "Uplift in the probability of signing within 90 days (can be negative)"),
+         ("Trained on", f"{len(tr):,} synthetic accounts from the Q4 2025 campaign"),
+         ("Performance", f"Top 30% by uplift: {L['T-learner (two models)']:,.0f} extra contracts vs "
+                         f"{L['Response model']:,.0f} for the response list"),
+         ("Limits", "Valid only for the offer that was tested; a new offer needs a new randomised test"),
+         ("Retrain", "After every campaign, keeping a random hold-out group so uplift stays measurable")],
+        "30% more parcels and one more support ticket per account",
+        "artefact['called'].predict_proba(X)[:, 1] - artefact['not_called'].predict_proba(X)[:, 1]")
+
+    return dict(
+        kind="upsell", features=F, n_all=len(d), n_train=len(tr), n_test=len(te),
+        ate=r(D["ate"], 5), true_ate=r(D["true_ate"], 5),
+        arm_auc={k: dict(mean=r(v.mean(), 4), std=r(v.std(), 4)) for k, v in M["arm_auc"].items()},
+        learners=[dict(name=k, extra=r(v, 1)) for k, v in L.items()], roles=roles,
+        segments=list(app.U_SEGMENTS),
+        grid=dict(axes=dict(G, industry=inds, platform=plats), secs=r(grid_secs, 2), rows=len(grid),
+                  defaults=dict(parcels=90, growth=20, express=10, late=4, tickets=1, integrated=1,
+                                industry=0, platform=0)),
+        measure=dict(called=r(m1, 4), not_called=r(m0, 4), holdout=r(hold), list_size=r(0.3 * len(d))),
+        deploy=deploy, walk=walk("Upsell"))
+
+
+# --------------------------------------------------------------------------
+# The Act step of each case: what the page draws, and what its controls need
+# --------------------------------------------------------------------------
+def act_upsell(D) -> dict:
+    """Profit = extra contracts × margin − calls × cost per call. The site does this sum live from the curves."""
+    curves = {k: dict(share=r(x, 4), calls=r(kk), extra=r(extra, 2)) for k, (x, kk, extra) in D["curves"].items()}
+    return dict(kind="upsell", curves=curves, uplift="Uplift model (T-learner)", response="Response model",
+                n_test=int(D["n_test"]), n_all=int(len(D["d"])),
+                controls=dict(margin=dict(min=100, max=3000, step=50, value=app.UP_MARGIN),
+                              call=dict(min=10, max=200, step=5, value=app.UP_CALL)),
+                campaigns=app.CAMPAIGNS)
+
+
+def act_pricing(D) -> dict:
+    """Every guardrail the slider offers (2–20%) is precomputed: 19 small price lists."""
+    prod, base = D["prod"], D["base"]
+    plans = {}
+    for guard in range(2, 21):
+        plan = app.price_plan(base, prod[app.DML_E], guard)
+        gain = app.margin_gain(plan)
+        naive = app.margin_gain(app.price_plan(base, prod[app.NAIVE_E], guard))
+        by = pd.DataFrame({"dml": gain.groupby(plan["category"]).sum(),
+                           "naive": naive.groupby(plan["category"]).sum()}).reindex(app.PR_CATS)
+        units = (plan["units"] * (plan["new_price"] / plan["price"]) ** plan["truth"]).sum() / plan["units"].sum() - 1
+        t = plan.assign(product=plan.index).sort_values("change", key=np.abs, ascending=False)
+        plans[str(guard)] = dict(
+            margin=r(gain.sum()), margin_naive=r(naive.sum()),
+            up=int((plan["change"] > 0.001).sum()), down=int((plan["change"] < -0.001).sum()), units=r(units, 4),
+            by_category=[dict(category=c, dml=r(by.loc[c, "dml"]), naive=r(by.loc[c, "naive"])) for c in app.PR_CATS],
+            prices=[dict(product=str(p.product), category=str(p.category), today=r(p.price, 2),
+                         new=r(p.new_price, 2), change=r(p.change, 4)) for p in t.itertuples()])
+    return dict(kind="pricing", default_guard=app.PR_GUARD, plans=plans)
+
+
+def act_incrementality(D) -> dict:
+    """brand_case() is five lines of arithmetic, so the site ports it and the sliders stay live."""
+    lo, hi = D["ci"]
+    return dict(kind="incrementality", lift=r(D["M"]["lift"], 5), lo=r(lo, 5), hi=r(hi, 5),
+                nat_day=r(D["nat_day"], 1), spend_yr=r(D["spend_yr"]), claimed=r(D["claimed"], 5),
+                controls=dict(keep=dict(min=0, max=100, step=10, value=int(app.DEFENSIVE_SHARE * 100)),
+                              margin=dict(min=20, max=80, step=1, value=app.MARGIN_PER_BOOKING)))
+
+
+def act_trips(D) -> dict:
+    y, rules = D["y_test"], D["quotes"]
+    return dict(kind="trips", n_test=int(len(y)), late_min=app.LATE_MIN, trips_a_year=int(app.TRIPS_A_YEAR),
+                rules=[dict(rule=k, late=r(np.mean(y > q), 4), over_min=r(np.mean(np.maximum(q - y, 0)), 2))
+                       for k, q in rules.items()])
+
+
+def act_lifetime_value(D) -> dict:
+    """3,000 held-out members for the scatter (as the app draws), and the playbook for each group."""
+    te = D["te"]
+    vx, vy = np.asarray(D["p"]["Gradient boosting"]), np.asarray(D["v"]["mean"])
+    quad = np.array([app.QUADRANTS[(v >= D["v_thr"], q >= D["r_thr"])][0] for v, q in zip(vy, vx)])
+    s = np.random.default_rng(0).choice(len(te), 3000, replace=False)
+    t = pd.DataFrame({"group": quad, "lapsed": te["lapsed_12m"].to_numpy(), "value": te["clv_3y"].to_numpy()})
+    agg = t.groupby("group").agg(members=("value", "size"), lapsed=("lapsed", "mean"), value=("value", "mean"))
+    groups = [dict(name=n, action=a, colour=c, members=int(agg.loc[n, "members"]), lapsed=r(agg.loc[n, "lapsed"], 4),
+                   value=r(agg.loc[n, "value"])) for n, a, c in app.QUADRANTS.values()]
+    return dict(kind="lifetime-value", r_thr=r(D["r_thr"], 4), v_thr=r(D["v_thr"]), n_test=int(len(te)),
+                n_all=int(len(D["d"])), protect_share=r((quad == "Protect").mean(), 4), groups=groups,
+                points=dict(risk=r(vx[s], 4), value=r(vy[s]), group=quad[s].tolist()))
+
+
+FC_PRESETS = [  # name, scenario arguments; the first is the FY27 plan as the app opens it
+    ("The FY27 plan", {}),
+    ("Best budget split", None),  # filled from the optimiser
+    ("Cut brand by half", dict(brand=-50)),
+    ("Airfares 5 points higher", dict(fare=5)),
+    ("No route changes", dict(routes=False)),
+    ("No fare alerts launch", dict(init=False)),
+]
+
+
+def act_forecasting(D) -> dict:
+    """Seven sliders and toggles become six presets, each with its own bridge and headline figures."""
+    M, d, plan, opt = D["M"], D["d"], D["plan"], D["opt"]
+    base_args = dict(search=0, brand=0, discount=0, fare=0, routes=True, init=True, init_size=2.0)
+    presets = []
+    for name, args in FC_PRESETS:
+        if args is None:
+            args = dict(search=opt["search"], brand=opt["brand"], discount=opt["discount"])
+        a = {**base_args, **args}
+        sc = app.scenario(M, d, a["search"], a["brand"], a["discount"], a["fare"], a["routes"], a["init"],
+                          a["init_size"])
+        tot = {k: float(sc["dec"][k].sum()) for k in app.BRIDGE}
+        presets.append(dict(name=name, args={k: (bool(v) if isinstance(v, bool) else r(v, 1)) for k, v in a.items()},
+                            bookings=r(sc["bookings"]), margin=r(sc["margin_total"]), spend=r(sc["spend"].sum()),
+                            contribution=r(sc["contribution"]),
+                            bridge=[dict(step=k, bookings=r(tot[k])) for k in app.BRIDGE]))
+
+    # What the plan hands to other teams, worked out for the FY27 plan (the app's default settings)
+    sc = app.scenario(M, d, 0, 0, 0, 0, True, True, 2.0)
+    X, dec = sc["X"], sc["dec"]
+    m = app.fy_months(dec["Forecast"], X["date"])
+    bump = app.scenario(M, d, 0, 0, 0, 1, True, True, 2.0)
+    base_pred = sum(app.seg_predict(M["models"], X).values()).sum()
+    mroi = []
+    for mth in range(1, 13):
+        Xb = X.assign(paid_search_k=np.where(X["date"].dt.month == mth, X["paid_search_k"] + 1, X["paid_search_k"]))
+        mroi.append((sum(app.seg_predict(M["models"], Xb).values()).sum() - base_pred) / (X["date"].dt.month == mth).sum())
+    tot = {k: float(dec[k].sum()) for k in app.BRIDGE}
+    handoffs = dict(
+        peak_month=str(m.idxmax()), peak_agent_hours=r(m.max() * app.CONTACT_RATE * app.HANDLE_MIN / 60),
+        quiet_agent_hours=r(m.min() * app.CONTACT_RATE * app.HANDLE_MIN / 60),
+        bookings_per_fare_point=r(sc["bookings"] - bump["bookings"]),
+        margin_total=r(sc["margin_total"]),
+        best_search_months=[pd.Timestamp(2000, i + 1, 1).strftime("%b") for i in np.argsort(mroi)[::-1][:3]],
+        targets=dict(paid_search=r(tot["Paid search"]), discounts=r(tot["Discounts"]), brand=r(tot["Brand"])),
+        months=[dict(month=str(k), bookings=r(v)) for k, v in m.items()])
+    return dict(kind="forecasting", plan=dict(bookings=r(plan["bookings"]), contribution=r(plan["contribution"])),
+                optimised=dict(search=r(opt["search"]), brand=r(opt["brand"]), discount=r(opt["discount"]),
+                               gain=r(opt["gain"])),
+                presets=presets, handoffs=handoffs)
+
+
+CASES = {  # name: (train or load, value at stake, Act data, practitioner lab or None while not yet ported)
+    "Upsell": (app.fit_upsell, app.up_value, act_upsell, lab_upsell),
+    "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value, None),
+    "Pricing": (app.fit_pricing, app.pr_value, act_pricing, None),
+    "Marketing": (app.fit_incrementality, app.in_value, act_incrementality, None),
+    "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting, None),
+    "Trip times": (app.fit_trips, app.tr_value, act_trips, None),
+}
+MEMBER_FIELDS = ["industry", "task", "question", "why", "data", "synthetic", "public", "practice"]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--only", nargs="*", metavar="SLUG", help="export these cases only, and skip site.json")
+    only = ap.parse_args().only
+    print(f"Exporting to {OUT.relative_to(HERE)} and {PUB.relative_to(HERE)} "
+          "(models from data/cache; a missing model is trained first)")
+    blurbs = step_blurbs()
+    copy_raw()
+    values = {}
+    for name in C.CASE_ORDER:
+        if only and SLUG[name] not in only:
+            continue
+        fit, value_fn, act_fn, lab_fn = CASES[name]
+        D = fit()
+        v = value_at_stake(name, value_fn(D))
+        values[name] = v
+        meta = C.USE_CASES[name]
+        write(OUT / "cases" / f"{SLUG[name]}.json", dict(
+            slug=SLUG[name], name=name, **{k: meta.get(k) for k in MEMBER_FIELDS}, brief=C.BRIEF[name],
+            value=v, steps=dict(blurbs.get(name, {}), **app.LENS_BLURBS), act=act_fn(D),
+            lab=lab_fn(D) if lab_fn else None))
+    write_manifest()
+    if only:
+        print("Done (site.json not rewritten). Commit web/data and web/public/data.")
+        return
+
+    portfolio = [dict(name=n, slug=SLUG[n], status="Built", lever=C.BRIEF[n]["lever"], value_aud=values[n]["value_aud"],
+                      weeks=C.BUILD_WEEKS[n], payback_months=values[n]["payback_months"], why=C.BRIEF[n]["chosen"])
+                 for n in C.CASE_ORDER]
+    portfolio += [dict(name=x["name"], slug=None, status="Declined", lever=x["lever"], value_aud=x["value"] or None,
+                       weeks=x["weeks"], payback_months=None, why=x["why"]) for x in C.DECLINED]
+    write(OUT / "site.json", dict(
+        title="The Value Case", pages=C.PAGES,
+        cases=[dict(slug=SLUG[n], name=n, industry=C.USE_CASES[n]["industry"], task=C.USE_CASES[n]["task"],
+                    question=C.USE_CASES[n]["question"], lever=C.BRIEF[n]["lever"], decision=C.BRIEF[n]["decision"],
+                    owner=C.BRIEF[n]["owner"], baseline=C.BRIEF[n]["baseline"], value=values[n]["value"],
+                    cur=values[n]["cur"], value_aud=values[n]["value_aud"]) for n in C.CASE_ORDER],
+        portfolio=portfolio, aud_per_usd=C.AUD_PER_USD,
+        industries=C.INDUSTRIES,
+        levers=[dict(key=k, group=g, name=n, decisions=dec, cases=cs, weights=dict(zip(C.INDUSTRIES, w)), why=why)
+                for k, g, n, dec, cs, w, why in C.LEVER_TREE],
+        rubric=[dict(test=a, question=b, why=c) for a, b, c in C.RUBRIC],
+        traps=[dict(trap=a, detail=b, shown_in=c) for a, b, c in C.TRAPS],
+        patterns=[dict(name=k, question=q, decision=dec, measured_by=mb, trap=t, sklearn=sk, cases=cs)
+                  for k, (q, dec, mb, t, sk, cs) in C.PATTERNS.items()],
+        matrix=dict(columns=C.MATRIX_COLS,
+                    cells=[dict(pattern=p, column=c, example=e, case=SLUG.get(e)) for (p, c), e in C.MATRIX.items()]),
+        method_notes=C.METHOD_NOTES, glossary=C.GLOSSARY))
+    print("Done. Commit web/data and web/public/data so the site builds from them.")
+
+
+if __name__ == "__main__":
+    main()

@@ -132,28 +132,42 @@ load the app retrains it. **Under the hood** lists what is cached.
 - `content.py`: every case brief, assumption, lever, pattern and declined idea, as plain Python data with no
   Streamlit, so other tools (such as a static site's export script) read the same source.
 - `make_synthetic_data.py`: rebuilds the synthetic datasets.
-- `export_json.py`: writes the data behind the static site to `web/data` (`site.json` plus one file per case),
-  using the same models and content as the app. Run `python export_json.py` after changing either, and commit
-  `web/data`. Importing `app.py` draws nothing (the page is drawn in `main()`, which only Streamlit runs), so the
-  export can reuse its models.
-- `web/`: the static site (Next.js), described below.
+- `export_data.py`: writes everything the site reads, using the same models and content as the app: JSON for
+  text and small numbers in `web/data` (`site.json`, one file per case, `manifest.json`), and parquet for rows in
+  `web/public/data` (`raw/` datasets, `model/<case>/` scores on every row, `grid/<case>` Predict lookups). Run
+  `python export_data.py` (or `--only upsell`) after changing either, and commit both folders. Importing `app.py`
+  draws nothing (the page is drawn in `main()`, which only Streamlit runs), so the export can reuse its models.
+- `web/`: the site (Next.js), described below.
 
-## The static site (`web/`)
+## The site (`web/`)
 
-The front door: the overview, the levers and patterns pages, and each case as Frame → Act → Measure. It is plain
-HTML built from `web/data` (no server), and links each case to this app for the full build.
+The overview, the levers and patterns pages, and each case in two views: **Executive** (Frame → Act → Measure)
+and, for cases whose lab is ported, **Practitioner** (Frame, the eight build steps, Measure). It is a static export
+(no server, no Python at run time), so Vercel serves it from its CDN.
+
+The practitioner lab runs **DuckDB-WASM in the browser**: every chart is a SQL query on the parquet files, fetched
+over HTTP range requests, so a query reads only the columns and row groups it needs. The engine (about 7 MB
+compressed) loads only when a practitioner step opens; the executive view never downloads it. Predict looks up
+the trained models' scores over a grid of inputs (`grid/<case>.parquet`), so it answers in tens of milliseconds
+without a model server.
 
 ```bash
 cd web
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3000 (copies DuckDB-WASM into public/duckdb first)
 npm run build      # writes the static site to web/out
+npm start          # serves web/out
 ```
 
 - `lib/data.ts`: reads `data/`, and formats money and glossary hovers the same way as the app.
+- `lib/duckdb.ts`, `lib/useQuery.ts`: the in-browser engine (lazy, one per page) and a React hook that runs SQL.
+- `lib/psi.ts`: the drift monitor's population stability index, ported from `psi()` in `app.py`.
 - `app/`: one file per page: `page.tsx` (start), `levers/`, `patterns/`, `cases/[slug]/` (one page per case).
-- `components/`: shared pieces. `Tabs.tsx` and `Nav.tsx` switch views in the browser.
-- `components/act/`: the Act step of each case, with Recharts charts. Upsell and Marketing recompute in the
+- `components/`: shared pieces. `CaseViews.tsx` switches view and step (`?view=practitioner&step=predict`).
+- `components/charts/`: the ECharts wrapper and the PathSense chart theme.
+- `components/lab/`: the lab's building blocks and the Deploy step every case shares.
+- `components/cases/<case>/Lab.tsx`: a case's practitioner steps (Upsell so far; the others still link out).
+- `components/act/`: the Act step of each case (Upsell on ECharts, the rest on Recharts until ported). Upsell and Marketing recompute in the
   browser (their profit formulas are a few lines, ported from `app.py`), so their sliders are live. Pricing reads
   one of 19 precomputed guardrail plans, Forecasting offers six precomputed scenarios, and Lifetime value and Trip times
   are fixed. Anything that needs a trained model stays in the practitioner lab.
