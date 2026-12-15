@@ -11,6 +11,16 @@
    "bytes": 1891716
   },
   {
+   "name": "model/forecasting/deploy.parquet",
+   "url": "/data/model/forecasting/deploy.parquet?v=0a9da2402f",
+   "bytes": 30664
+  },
+  {
+   "name": "model/forecasting/plan.parquet",
+   "url": "/data/model/forecasting/plan.parquet?v=71fc4c71c4",
+   "bytes": 35107
+  },
+  {
    "name": "model/lifetime-value/scores.parquet",
    "url": "/data/model/lifetime-value/scores.parquet?v=3319197b21",
    "bytes": 1825320

@@ -2,10 +2,11 @@
 // Forecasting, Act: the FY27 plan and five alternatives. The scenarios need the trained models, so they are
 // precomputed as presets; the practitioner lab has the full set of sliders.
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import EChart from "@/components/charts/EChart";
+import { waterfall } from "@/components/charts/waterfall";
 import { Card, Finding, Rows } from "@/components/ui";
 import { aud, pct } from "@/lib/format";
-import { axis, C, grid, Kpis, tooltip } from "./kit";
+import { Kpis } from "./kit";
 
 type Args = { search: number; brand: number; discount: number; fare: number; routes: boolean; init: boolean; init_size: number };
 type Preset = {
@@ -24,7 +25,6 @@ export type ForecastingAct = {
 };
 
 const sgn = (x: number, unit = "%") => `${x >= 0 ? "+" : "−"}${Math.abs(Math.round(x))}${unit}`;
-const thousands = (x: number) => `${x >= 0 ? "+" : "−"}${Math.round(Math.abs(x) / 1e3).toLocaleString("en-AU")}k`;
 const n = (x: number) => Math.round(x).toLocaleString("en-AU");
 
 function describe(a: Args) {
@@ -35,26 +35,10 @@ function describe(a: Args) {
   ].join(", ");
 }
 
-/** A waterfall from stacked bars: an invisible base, then the step. */
-function bridgeRows(bridge: Preset["bridge"]) {
-  let cum = 0;
-  const rows = bridge.map((b, i) => {
-    if (i === 0) {
-      cum = b.bookings;
-      return { step: "Base (Q1)", base: 0, size: b.bookings, delta: b.bookings, kind: "total" };
-    }
-    const before = cum;
-    cum += b.bookings;
-    return { step: b.step, base: Math.min(before, cum), size: Math.abs(b.bookings), delta: b.bookings, kind: b.bookings >= 0 ? "up" : "down" };
-  });
-  return [...rows, { step: "FY27 forecast", base: 0, size: cum, delta: cum, kind: "total" }];
-}
-const FILL: Record<string, string> = { total: C.model, up: C.good, down: C.bad };
-
 export default function Forecasting({ a }: { a: ForecastingAct }) {
   const [i, setI] = useState(0);
   const p = a.presets[i], o = a.optimised, h = a.handoffs;
-  const rows = bridgeRows(p.bridge);
+  const steps = p.bridge.map((b, k) => ({ name: k === 0 ? "Base (Q1)" : b.step, value: b.bookings }));
   return (
     <div className="act">
       <div className="seg" role="tablist" aria-label="Scenario">
@@ -73,24 +57,7 @@ export default function Forecasting({ a }: { a: ForecastingAct }) {
       <div className="grid split">
         <Card title="From base to forecast: what each driver adds"
           caption="FY27 flight bookings. Price pressure is against FY26 fares; route changes against FY26 capacity; new initiatives are an A/B-test assumption, not model output.">
-          <ResponsiveContainer width="100%" height={400}>
-            <BarChart data={rows} margin={{ top: 22, right: 8, left: 8, bottom: 8 }} barCategoryGap="18%">
-              <CartesianGrid {...grid} />
-              <XAxis dataKey="step" {...axis} interval={0} height={56} tick={{ ...axis.tick, fontSize: 11, width: 80 }} />
-              <YAxis {...axis} tickFormatter={(v) => `${(v / 1e6).toFixed(1)}m`} width={48} />
-              <Tooltip {...tooltip} cursor={{ fill: C.reed, opacity: 0.5 }}
-                formatter={(_v, _n, item) => {
-                  const r = item.payload as (typeof rows)[number];
-                  return [r.kind === "total" ? `${n(r.delta)} bookings` : `${thousands(r.delta)} bookings`, ""];
-                }} />
-              <Bar dataKey="base" stackId="w" fill="transparent" isAnimationActive={false} />
-              <Bar dataKey="size" stackId="w" radius={[4, 4, 0, 0]} isAnimationActive={false}>
-                {rows.map((r) => <Cell key={r.step} fill={FILL[r.kind]} />)}
-                <LabelList dataKey="delta" position="top" fill={C.ink} fontSize={12}
-                  formatter={(v) => (Math.abs(Number(v)) >= 1e6 ? `${(Number(v) / 1e6).toFixed(2)}m` : thousands(Number(v)))} />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <EChart option={waterfall(steps, "FY27 forecast")} height={400} />
         </Card>
         <Card title="The budget split that earns most" caption="Same total marketing and discount spend, reallocated; contribution after marketing.">
           <Rows items={[["Paid search", sgn(o.search)], ["Brand", sgn(o.brand)], ["Discounts", sgn(o.discount)]]} />

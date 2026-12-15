@@ -553,12 +553,173 @@ def act_forecasting(D) -> dict:
                 presets=presets, handoffs=handoffs)
 
 
+def fc_parts(M: dict, d: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """The FY27 plan taken apart so a browser can rebuild any scenario exactly.
+
+    Each customer type's model is a Poisson GLM: log bookings = the rest + c_s log1p(search) + c_d log1p(discount)
+    + c_b brand adstock + c_f log(fare index) + c_r log(route index). Adstock is an exponentially weighted mean,
+    which is linear, so a brand change of b% is a_hist + (1 + b/100) a_plan. The attach-rate Ridge models are linear
+    in the new-customer share and log1p(discount), so each rate is a per-day base plus two slopes.
+    """
+    X = app.plan_inputs(d)
+    p = d["fy"] == app.FY_PLAN
+    mask = d["brand_k"].where(p, 0.0)
+    a_plan = mask.ewm(halflife=10).mean()[p].to_numpy()
+    a_hist = (d["brand_k"].where(~p, 0.0)).ewm(halflife=10).mean()[p].to_numpy()
+    assert np.allclose(a_hist + a_plan, X["brand_adstock"].to_numpy())
+    rows = pd.DataFrame({
+        "date": X["date"].dt.strftime("%Y-%m-%d"), "month": X["date"].dt.strftime("%b %y"),
+        "m": X["date"].dt.month.astype("int8"),
+        "search": X["paid_search_k"], "discount": X["discount_k"], "brand": X["brand_k"],
+        "a_hist": a_hist, "a_plan": a_plan, "fare": X["fare_index"], "route": X["route_index"],
+        "ramp": np.clip((X["date"] - pd.Timestamp("2026-10-01")).dt.days.to_numpy() / 60, 0, 1)})
+    coef = {}
+    for s in app.SEGMENTS:
+        pipe = M["models"][s]
+        prep, glm = pipe[0], pipe[-1]
+        w = dict(zip(prep.get_feature_names_out(), glm.coef_))
+        c = dict(search=w["spend__paid_search_k"], discount=w["spend__discount_k"],
+                 brand=w["brand__brand_adstock"] / prep.named_transformers_["brand"].scale_[0],
+                 fare=w["market__fare_index"], route=w["market__route_index"])
+        eta = np.log(pipe.predict(X[app.FC_FEATS]))
+        rows[f"rest_{s}"] = eta - (c["search"] * np.log1p(X["paid_search_k"]) + c["discount"] * np.log1p(X["discount_k"])
+                                   + c["brand"] * X["brand_adstock"] + c["fare"] * np.log(X["fare_index"])
+                                   + c["route"] * np.log(X["route_index"])).to_numpy()
+        coef[s] = c
+    att = {}
+    F0 = pd.DataFrame({"doy": X["doy"].to_numpy(), "new_share": 0.0, "disc": 0.0})
+    for col, m in M["attach"].items():
+        base = m.predict(F0)
+        rows[f"att_{col.split('_')[0]}"] = base
+        att[col] = dict(name=app.ATTACH[col][0], margin=app.ATTACH[col][1],
+                        new_share=float(m.predict(F0.assign(new_share=1.0))[0] - base[0]),
+                        disc=float(m.predict(F0.assign(disc=1.0))[0] - base[0]))
+    prev = d.loc[d["fy"] == app.FY_PLAN - 1, "route_index"].iloc[-1]
+    return rows, dict(coef=coef, attach=att, route_prev=float(prev), ref=M["ref"])
+
+
+def fc_rebuild(rows: pd.DataFrame, k: dict, search=0.0, brand=0.0, discount=0.0, fare=0.0, routes=True,
+               init=True, init_size=2.0) -> dict:
+    """The browser's scenario, in numpy: checked against app.scenario before anything is written."""
+    S, Dc = rows["search"] * (1 + search / 100), rows["discount"] * (1 + discount / 100)
+    A, Fi = rows["a_hist"] + (1 + brand / 100) * rows["a_plan"], rows["fare"] + fare
+    R = rows["route"] if routes else pd.Series(k["route_prev"], index=rows.index)
+    up = init_size / 100 * rows["ramp"] if init else 0.0
+    seg = {}
+    for s, c in k["coef"].items():
+        eta = (rows[f"rest_{s}"] + c["search"] * np.log1p(S) + c["discount"] * np.log1p(Dc) + c["brand"] * A
+               + c["fare"] * np.log(Fi) + c["route"] * np.log(R))
+        seg[s] = np.exp(eta) * (1 + up)
+    tot = sum(seg.values())
+    share = seg["new"] / tot
+    att = sum(np.clip(rows[f"att_{col.split('_')[0]}"] + a["new_share"] * share + a["disc"] * np.log1p(Dc), 0, 1)
+              * tot * a["margin"] for col, a in k["attach"].items())
+    margin = tot * (3.2 * Fi * app.COMMISSION + app.BOOKING_FEE) + att
+    spend = (S + rows["brand"] * (1 + brand / 100) + Dc).sum() * 1000
+    return dict(bookings=float(tot.sum()), margin=float(margin.sum()), contribution=float(margin.sum() - spend))
+
+
+def lab_forecasting(D) -> dict:
+    M, d, hist, plan, opt = D["M"], D["d"], D["hist"], D["plan"], D["opt"]
+    S = app.SEGMENTS
+    fy26 = hist[hist["fy"] == 2026]
+
+    # Predict and Act: the plan, taken apart, and a check that it rebuilds app.scenario exactly
+    rows, k = fc_parts(M, d)
+    for args in [{}, dict(search=-30, brand=-50, discount=40, fare=3, routes=False, init=True, init_size=4.5),
+                 dict(search=opt["search"], brand=opt["brand"], discount=opt["discount"], init=False)]:
+        a, b = fc_rebuild(rows, k, **args), app.scenario(M, d, **args)
+        for key, key2 in (("bookings", "bookings"), ("margin", "margin_total"), ("contribution", "contribution")):
+            assert abs(a[key] / b[key2] - 1) < 1e-9, (args, key, a[key], b[key2])
+    write_parquet("model/forecasting/plan.parquet", rows)
+
+    # Features: each extra dollar of paid search buys less (a typical FY26 day)
+    day = fy26.iloc[[100]]
+    g = np.arange(0, 81, 4.0)
+    tot = sum(app.seg_predict(M["models"], pd.concat([day] * len(g)).assign(paid_search_k=g)).values())
+
+    # Model: what each customer type responds to (+10% on each driver, FY26 average day)
+    resp = []
+    for lbl, col in [("Paid search", "paid_search_k"), ("Discounts", "discount_k"), ("Brand", "brand_adstock"),
+                     ("Airfares", "fare_index")]:
+        p0, p1 = app.seg_predict(M["models"], fy26), app.seg_predict(M["models"], fy26.assign(**{col: fy26[col] * 1.1}))
+        resp.append(dict(driver=lbl, **{S[s]: r(p1[s].sum() / p0[s].sum() - 1, 4) for s in S}))
+
+    # Evaluate: FY26 planned a year ahead, and what the FY25 model says discounts and search added
+    bt = M["backtests"][2026]
+    order = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6]
+    dec26 = app.decompose(M["backtests"]["fy26_models"]["models"], fy26, M["ref"])
+    lo, hi = D["month_band"]
+    inside = float(np.mean((D["ratios"] >= lo) & (D["ratios"] <= hi)))
+
+    # Measure: FY26 from the plan set in June 2025 to what happened, one input at a time
+    B26 = M["backtests"]["fy26_models"]["models"]
+    planX = fy26.assign(paid_search_k=fy26["plan_paid_search_k"], discount_k=fy26["plan_discount_k"],
+                        fare_index=fy26["plan_fare_index"], route_index=fy26["plan_route_index"])
+    cur, prev = planX.copy(), sum(app.seg_predict(B26, planX).values()).sum()
+    var = [dict(step="FY26 plan", bookings=r(prev))]
+    for lbl, col in [("Paid search spend", "paid_search_k"), ("Discount spend", "discount_k"),
+                     ("Airfares", "fare_index"), ("Route timing", "route_index")]:
+        cur = cur.assign(**{col: fy26[col]})
+        now = sum(app.seg_predict(B26, cur).values()).sum()
+        var.append(dict(step=lbl, bookings=r(now - prev)))
+        prev = now
+    var.append(dict(step="Demand not explained", bookings=r(fy26["bookings"].sum() - prev)))
+
+    # Deploy: the served driver models on FY26 (reference) and the FY27 plan inputs, with paid search cut 30%
+    models = M["models"]
+    score = lambda X: sum(models[s].predict(X[app.FC_FEATS]) for s in S)  # noqa: E731
+    ref, cur = fy26[app.FC_FEATS].copy(), plan["X"][app.FC_FEATS].copy()
+    simc = cur.assign(paid_search_k=cur["paid_search_k"] * .7)
+    dep = pd.concat([ref.assign(split="train", out=score(ref), out_sim=np.nan),
+                     cur.assign(split="test", out=score(cur), out_sim=score(simc))], ignore_index=True)
+    dep = dep.astype({"dow": str, "sale": str, "out": "float32", "out_sim": "float32"})
+    write_parquet("model/forecasting/deploy.parquet", dep)
+    e = D["fy_err"]
+    deploy = deploy_info(
+        "fy-plan", score, fy26[app.FC_FEATS], plan["X"][app.FC_FEATS],
+        [("Purpose", "FY27 flight bookings by day and customer type, split by driver, for planning and targets"),
+         ("Model", f"Three PoissonRegressor pipelines (new, returning, recovered), alpha={M['alpha']:g}; "
+                   "periodic splines, log spend, fare and route elasticities"),
+         ("Output", "Bookings a day per customer type; attachments and margin are computed from them"),
+         ("Trained on", f"{len(hist):,} days, FY22 to FY26"),
+         ("Performance", f"12-month total error {np.mean(np.abs(e[app.GLM])):.1%} over three backtest years; "
+                         f"monthly {D['mon_err'][app.GLM]:.1%}"),
+         ("Limits", "Synthetic data; lever effects estimated from history, to be confirmed by spend hold-outs; "
+                    "initiatives are assumptions"),
+         ("Retrain", "Monthly with actuals; re-plan when fares, routes or budgets move")],
+        "paid search cut by 30%", "sum(artefact['models'][s].predict(X) for s in ('new', 'returning', 'recovered'))")
+
+    cv = M["search"]
+    return dict(
+        kind="forecasting", glm=app.GLM, boost=app.BOOST, naive=app.NAIVE, segments=list(S.values()),
+        bridge=app.BRIDGE, features=app.FC_FEATS, n_days=len(hist), alpha=M["alpha"],
+        consts=dict(commission=app.COMMISSION, fee=app.BOOKING_FEE, contact=app.CONTACT_RATE, handle=app.HANDLE_MIN),
+        model=dict(coef={S[s]: {kk: r(v, 8) for kk, v in c.items()} for s, c in k["coef"].items()},
+                   attach=[dict(col=col.split("_")[0], name=a["name"], margin=a["margin"], new_share=r(a["new_share"], 8),
+                                disc=r(a["disc"], 8)) for col, a in k["attach"].items()],
+                   route_prev=r(k["route_prev"], 6), ref={kk: r(v, 6) for kk, v in k["ref"].items()}),
+        plan=dict(bookings=r(plan["bookings"]), margin=r(plan["margin_total"]), contribution=r(plan["contribution"])),
+        optimised=dict(search=r(opt["search"]), brand=r(opt["brand"]), discount=r(opt["discount"]), gain=r(opt["gain"])),
+        curve=dict(spend=g.tolist(), extra=[r(x, 1) for x in tot - tot[0]], fy26_mean=r(fy26["paid_search_k"].mean(), 2)),
+        fy_err={kk: [r(x, 4) for x in v] for kk, v in e.items()},
+        mon_err={kk: r(v, 4) for kk, v in D["mon_err"].items()},
+        cv=[dict(alpha=float(a), score=r(s_, 4), sd=r(sd, 4)) for a, s_, sd in cv.itertuples(index=False)],
+        response=resp,
+        backtest=[dict(month=pd.Timestamp(2000, m, 1).strftime("%b"), actual=r(bt.loc[m, "actual"]),
+                       glm=r(bt.loc[m, app.GLM]), naive=r(bt.loc[m, app.NAIVE])) for m in order],
+        band=[r(lo, 4), r(hi, 4)], inside=r(inside, 3),
+        added=dict(discounts=r(dec26["Discounts"].sum()), search=r(dec26["Paid search"].sum())),
+        fy_range=[r(x) for x in D["fy_range"]], fy26_actual=r(D["fy26_actual"]),
+        variance=var, deploy=deploy, walk=walk("Forecasting"))
+
+
 CASES = {  # name: (train or load, value at stake, Act data, practitioner lab or None while not yet ported)
     "Upsell": (app.fit_upsell, app.up_value, act_upsell, lab_upsell),
     "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value, lab_lifetime_value),
     "Pricing": (app.fit_pricing, app.pr_value, act_pricing, lab_pricing),
     "Marketing": (app.fit_incrementality, app.in_value, act_incrementality, lab_marketing),
-    "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting, None),
+    "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting, lab_forecasting),
     "Trip times": (app.fit_trips, app.tr_value, act_trips, None),
 }
 MEMBER_FIELDS = ["industry", "task", "question", "why", "data", "synthetic", "public", "practice"]

@@ -442,5 +442,529 @@
     }
    ]
   }
+ },
+ "lab": {
+  "kind": "forecasting",
+  "glm": "Additive model (Poisson)",
+  "boost": "Additive + boosting on residuals",
+  "naive": "Last year plus growth",
+  "segments": [
+   "New",
+   "Returning",
+   "Recovered"
+  ],
+  "bridge": [
+   "Base",
+   "Paid search",
+   "Discounts",
+   "Search and discount together",
+   "Brand",
+   "Price pressure",
+   "Route changes",
+   "New initiatives"
+  ],
+  "features": [
+   "doy",
+   "dow",
+   "sale",
+   "public_holiday",
+   "school_holidays",
+   "t",
+   "pay_later",
+   "active_customers_k",
+   "paid_search_k",
+   "brand_adstock",
+   "discount_k",
+   "fare_index",
+   "route_index"
+  ],
+  "n_days": 1826,
+  "alpha": 1e-06,
+  "consts": {
+   "commission": 0.07,
+   "fee": 12,
+   "contact": 0.3,
+   "handle": 8
+  },
+  "model": {
+   "coef": {
+    "New": {
+     "search": 0.1240113,
+     "discount": 0.01539766,
+     "brand": 0.0039628,
+     "fare": -1.16774129,
+     "route": 0.99341573
+    },
+    "Returning": {
+     "search": 0.00936271,
+     "discount": 0.0481983,
+     "brand": 0.00141263,
+     "fare": -0.66920279,
+     "route": 0.89842313
+    },
+    "Recovered": {
+     "search": 0.0369655,
+     "discount": 0.08787081,
+     "brand": 0.00252358,
+     "fare": -0.92641755,
+     "route": 0.70816432
+    }
+   },
+   "attach": [
+    {
+     "col": "hotel",
+     "name": "Hotel",
+     "margin": 40,
+     "new_share": 0.02638414,
+     "disc": -0.00709134
+    },
+    {
+     "col": "insurance",
+     "name": "Insurance",
+     "margin": 22,
+     "new_share": 0.00451605,
+     "disc": -0.00425183
+    },
+    {
+     "col": "car",
+     "name": "Car hire",
+     "margin": 15,
+     "new_share": 0.01138069,
+     "disc": 0.0002532
+    }
+   ],
+   "route_prev": 101.0,
+   "ref": {
+    "fare_index": 104.770137,
+    "route_index": 101.0
+   }
+  },
+  "plan": {
+   "bookings": 2440683,
+   "margin": 113968846,
+   "contribution": 94743946
+  },
+  "optimised": {
+   "search": -30,
+   "brand": 50,
+   "discount": 46,
+   "gain": 767298
+  },
+  "curve": {
+   "spend": [
+    0.0,
+    4.0,
+    8.0,
+    12.0,
+    16.0,
+    20.0,
+    24.0,
+    28.0,
+    32.0,
+    36.0,
+    40.0,
+    44.0,
+    48.0,
+    52.0,
+    56.0,
+    60.0,
+    64.0,
+    68.0,
+    72.0,
+    76.0,
+    80.0
+   ],
+   "extra": [
+    0.0,
+    443.3,
+    625.6,
+    745.7,
+    836.5,
+    910.0,
+    971.8,
+    1025.5,
+    1072.9,
+    1115.5,
+    1154.2,
+    1189.6,
+    1222.3,
+    1252.8,
+    1281.3,
+    1308.0,
+    1333.3,
+    1357.2,
+    1379.9,
+    1401.5,
+    1422.1
+   ],
+   "fy26_mean": 30.93
+  },
+  "fy_err": {
+   "Additive model (Poisson)": [
+    0.0399,
+    -0.0237,
+    0.001
+   ],
+   "Additive + boosting on residuals": [
+    0.0366,
+    -0.0229,
+    0.0021
+   ],
+   "Last year plus growth": [
+    0.0962,
+    -0.1242,
+    -0.0287
+   ]
+  },
+  "mon_err": {
+   "Additive model (Poisson)": 0.027,
+   "Additive + boosting on residuals": 0.0245,
+   "Last year plus growth": 0.0962
+  },
+  "cv": [
+   {
+    "alpha": 1e-06,
+    "score": -0.0442,
+    "sd": 0.0071
+   },
+   {
+    "alpha": 0.0001,
+    "score": -0.0442,
+    "sd": 0.0071
+   },
+   {
+    "alpha": 0.01,
+    "score": -0.0444,
+    "sd": 0.0074
+   },
+   {
+    "alpha": 0.1,
+    "score": -0.0456,
+    "sd": 0.0081
+   }
+  ],
+  "response": [
+   {
+    "driver": "Paid search",
+    "New": 0.0115,
+    "Returning": 0.0009,
+    "Recovered": 0.0034
+   },
+   {
+    "driver": "Discounts",
+    "New": 0.0013,
+    "Returning": 0.004,
+    "Recovered": 0.0074
+   },
+   {
+    "driver": "Brand",
+    "New": 0.0054,
+    "Returning": 0.0019,
+    "Recovered": 0.0034
+   },
+   {
+    "driver": "Airfares",
+    "New": -0.1053,
+    "Returning": -0.0618,
+    "Recovered": -0.0845
+   }
+  ],
+  "backtest": [
+   {
+    "month": "Jul",
+    "actual": 148214,
+    "glm": 150890,
+    "naive": 157461
+   },
+   {
+    "month": "Aug",
+    "actual": 168953,
+    "glm": 167081,
+    "naive": 149507
+   },
+   {
+    "month": "Sep",
+    "actual": 185770,
+    "glm": 185193,
+    "naive": 163651
+   },
+   {
+    "month": "Oct",
+    "actual": 183919,
+    "glm": 186467,
+    "naive": 169845
+   },
+   {
+    "month": "Nov",
+    "actual": 189837,
+    "glm": 192009,
+    "naive": 166935
+   },
+   {
+    "month": "Dec",
+    "actual": 213723,
+    "glm": 222045,
+    "naive": 210505
+   },
+   {
+    "month": "Jan",
+    "actual": 226365,
+    "glm": 215421,
+    "naive": 202129
+   },
+   {
+    "month": "Feb",
+    "actual": 202336,
+    "glm": 203637,
+    "naive": 200811
+   },
+   {
+    "month": "Mar",
+    "actual": 211441,
+    "glm": 208603,
+    "naive": 226023
+   },
+   {
+    "month": "Apr",
+    "actual": 178810,
+    "glm": 179052,
+    "naive": 183182
+   },
+   {
+    "month": "May",
+    "actual": 178060,
+    "glm": 177887,
+    "naive": 180814
+   },
+   {
+    "month": "Jun",
+    "actual": 152096,
+    "glm": 153488,
+    "naive": 164468
+   }
+  ],
+  "band": [
+   0.9536,
+   1.0359
+  ],
+  "inside": 0.778,
+  "added": {
+   "discounts": 140055,
+   "search": 338586
+  },
+  "fy_range": [
+   2357031,
+   2524335
+  ],
+  "fy26_actual": 2239524,
+  "variance": [
+   {
+    "step": "FY26 plan",
+    "bookings": 2280279
+   },
+   {
+    "step": "Paid search spend",
+    "bookings": -14357
+   },
+   {
+    "step": "Discount spend",
+    "bookings": 19326
+   },
+   {
+    "step": "Airfares",
+    "bookings": -28363
+   },
+   {
+    "step": "Route timing",
+    "bookings": -15113
+   },
+   {
+    "step": "Demand not explained",
+    "bookings": -2248
+   }
+  ],
+  "deploy": {
+   "size_mb": 0.26,
+   "load_ms": 135,
+   "latency_ms": 64.3,
+   "rows_s": 50900,
+   "sk_version": "1.10.0",
+   "card": [
+    [
+     "Purpose",
+     "FY27 flight bookings by day and customer type, split by driver, for planning and targets"
+    ],
+    [
+     "Model",
+     "Three PoissonRegressor pipelines (new, returning, recovered), alpha=1e-06; periodic splines, log spend, fare and route elasticities"
+    ],
+    [
+     "Output",
+     "Bookings a day per customer type; attachments and margin are computed from them"
+    ],
+    [
+     "Trained on",
+     "1,826 days, FY22 to FY26"
+    ],
+    [
+     "Performance",
+     "12-month total error 2.2% over three backtest years; monthly 2.7%"
+    ],
+    [
+     "Limits",
+     "Synthetic data; lever effects estimated from history, to be confirmed by spend hold-outs; initiatives are assumptions"
+    ],
+    [
+     "Retrain",
+     "Monthly with actuals; re-plan when fares, routes or budgets move"
+    ]
+   ],
+   "sim_label": "paid search cut by 30%",
+   "contract": [
+    {
+     "Feature": "doy",
+     "Type": "integer",
+     "Accepted values (from training)": "1 to 365",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "dow",
+     "Type": "category",
+     "Accepted values (from training)": "7 known values, e.g. 1, 2, 3",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "sale",
+     "Type": "category",
+     "Accepted values (from training)": "4 known values, e.g. None, Mid-year sale, Boxing Day sale",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "public_holiday",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "school_holidays",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "t",
+     "Type": "number",
+     "Accepted values (from training)": "4 to 4.997",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "pay_later",
+     "Type": "number",
+     "Accepted values (from training)": "1 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "active_customers_k",
+     "Type": "number",
+     "Accepted values (from training)": "454.1 to 485.9",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "paid_search_k",
+     "Type": "number",
+     "Accepted values (from training)": "16.5 to 64.3",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "brand_adstock",
+     "Type": "number",
+     "Accepted values (from training)": "0.001113 to 55.5",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "discount_k",
+     "Type": "number",
+     "Accepted values (from training)": "3.6 to 35.5",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "fare_index",
+     "Type": "number",
+     "Accepted values (from training)": "103.7 to 105.9",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "route_index",
+     "Type": "number",
+     "Accepted values (from training)": "101 to 101",
+     "Missing": "0.0%"
+    }
+   ],
+   "serving": "# serve.py: load once at start-up, validate every request, score\nimport joblib\nimport pandas as pd\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\nartefact = joblib.load(\"fy-plan-sklearn-1.10.0.joblib\")   # trained offline; pin scikit-learn==1.10.0\napp = FastAPI()\n\nclass Row(BaseModel):                       # the input contract, enforced by pydantic\n    doy: int\n    dow: str\n    sale: str\n    public_holiday: int\n    school_holidays: int\n    t: float\n    pay_later: float\n    active_customers_k: float\n    paid_search_k: float\n    brand_adstock: float\n    discount_k: float\n    fare_index: float\n    route_index: float\n\n@app.post(\"/score\")\ndef score(rows: list[Row]) -> list[float]:\n    X = pd.DataFrame([r.model_dump() for r in rows])\n    return sum(artefact['models'][s].predict(X) for s in ('new', 'returning', 'recovered')).tolist()"
+  },
+  "walk": {
+   "steps": [
+    [
+     "Frame it",
+     "Topline: FY27 flight bookings and margin by month. Seven questions build it: base, incremental from marketing and discounts, price pressure, supply, initiatives, attachments and margin."
+    ],
+    [
+     "One additive model",
+     "A <code>PoissonRegressor</code> per customer type, with periodic <code>SplineTransformer</code> seasonality, log spend for diminishing returns, brand carry-over, and fare and route elasticities. Additive on the log scale, so the forecast splits exactly by driver."
+    ],
+    [
+     "Backtest like a budget",
+     "Plan FY24, FY25 and FY26 with only the years before each. Score the 12-month total, which is what the budget is set on, and each month."
+    ],
+    [
+     "Check the accuracy",
+     "Boosting on the additive model's residuals is the accuracy check: if it helped a lot, the drivers would be missing something."
+    ],
+    [
+     "Hand it on",
+     "The bridge, the scenario planner and the monthly targets go to Finance, Marketing, Pricing and the contact centre."
+    ]
+   ],
+   "code": "drivers = make_column_transformer(\n    (SplineTransformer(n_knots=13, extrapolation=\"periodic\"), [\"doy\"]),     # Q1 seasonality\n    (OneHotEncoder(drop=\"first\"), [\"dow\", \"sale\"]),                          # Q1 calendar\n    (\"passthrough\", [\"t\", \"public_holiday\", \"school_holidays\", \"pay_later\"]),\n    (FunctionTransformer(np.log), [\"active_customers_k\"]),                   # Q1 customer base\n    (FunctionTransformer(np.log1p), [\"paid_search_k\", \"discount_k\"]),        # Q2 diminishing returns\n    (StandardScaler(with_mean=False), [\"brand_adstock\"]),                    # Q2 brand, with carry-over\n    (FunctionTransformer(np.log), [\"fare_index\", \"route_index\"]))            # Q3 price, Q4 supply\nmodels = {seg: make_pipeline(drivers, PoissonRegressor(solver=\"newton-cholesky\")).fit(X, df[f\"{seg}_bookings\"])\n          for seg in (\"new\", \"returning\", \"recovered\")}\n\n# additive on the log scale: switch a driver off and the drop is exactly its contribution\nbase = sum(m.predict(X_fy27.assign(paid_search_k=0, discount_k=0, brand_adstock=0)) for m in models.values())",
+   "tools": [
+    [
+     "sklearn.linear_model.PoissonRegressor",
+     "PoissonRegressor"
+    ],
+    [
+     "sklearn.preprocessing.SplineTransformer",
+     "SplineTransformer"
+    ],
+    [
+     "sklearn.compose.ColumnTransformer",
+     "ColumnTransformer"
+    ],
+    [
+     "sklearn.preprocessing.FunctionTransformer",
+     "FunctionTransformer"
+    ],
+    [
+     "sklearn.model_selection.GridSearchCV",
+     "GridSearchCV"
+    ],
+    [
+     "sklearn.linear_model.Ridge",
+     "Ridge"
+    ],
+    [
+     "sklearn.ensemble.HistGradientBoostingRegressor",
+     "HistGradientBoostingRegressor"
+    ],
+    [
+     "sklearn.metrics.mean_absolute_percentage_error",
+     "mean_absolute_percentage_error"
+    ]
+   ],
+   "try_this": [
+    "On <b>Act</b>, cut brand by 50% and move it to paid search: bookings barely move this year, but returning customers start to thin.",
+    "Raise <b>airfares</b> by 5 points and watch new customers fall faster than returning ones.",
+    "Turn off the <b>route changes</b> to see how much of FY27's growth depends on supply."
+   ]
+  }
  }
 }

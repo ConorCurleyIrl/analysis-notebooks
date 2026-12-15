@@ -113,6 +113,9 @@ function HowBuilt({ w }: { w: NonNullable<CaseData["lab"]>["walk"] }) {
   );
 }
 
+// Labs whose practitioner Act replaces the executive one (a live planner instead of presets)
+const LAB_ACT = new Set(["forecasting"]);
+
 const PRO_STEPS = ["Frame", "Data", "Explore", "Features", "Model", "Evaluate", "Predict", "Act", "Deploy", "Measure"];
 
 // The Act step of each case, picked by the kind the export writes
@@ -141,7 +144,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
     [<Frame key="f" b={c.brief} />, <Act key="a" c={c} />, <Measure key="m" b={c.brief} />]);
   const pro = c.lab ? withBlurb(PRO_STEPS, PRO_STEPS.map((s) =>
     s === "Frame" ? <Frame key={s} b={c.brief} />
-      : s === "Act" ? <Act key={s} c={c} />
+      : s === "Act" ? (LAB_ACT.has(c.slug) ? <LabStep key={s} slug={c.slug} step="Act" /> : <Act key={s} c={c} />)
         : s === "Measure" ? <Measure key={s} b={c.brief} extra={<LabStep slug={c.slug} step="Measure" />} />
           : <LabStep key={s} slug={c.slug} step={s} />)) : null;
   return (
