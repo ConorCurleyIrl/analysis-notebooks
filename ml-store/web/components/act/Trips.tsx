@@ -1,9 +1,10 @@
 "use client";
 // Trips, Act: which quote to show the rider. Three quoting rules on the February test trips.
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import EChart, { type Option } from "@/components/charts/EChart";
+import { fmtPct, T } from "@/components/charts/theme";
 import { Card, Finding } from "@/components/ui";
 import { pct } from "@/lib/format";
-import { axis, C, grid, Kpis, tooltip } from "./kit";
+import { Kpis } from "./kit";
 
 export type TripsAct = {
   n_test: number; late_min: number; trips_a_year: number;
@@ -12,6 +13,14 @@ export type TripsAct = {
 
 export default function Trips({ a }: { a: TripsAct }) {
   const [base, p50, p90] = a.rules;
+  const option: Option = {
+    grid: { left: 56, right: 16, top: 28, bottom: 32 },
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v: number) => `${pct(v, 1)} late` },
+    xAxis: { type: "category", data: a.rules.map((r) => r.rule) },
+    yAxis: { type: "value", min: 0, max: 0.6, interval: 0.2, axisLabel: { formatter: fmtPct() } },
+    series: [{ type: "bar", barMaxWidth: 90, data: a.rules.map((r) => r.late), itemStyle: { color: T.bad, borderRadius: [4, 4, 0, 0] },
+      label: { show: true, position: "top", color: T.ink, fontSize: 13, formatter: (p: { value: number }) => pct(p.value) } }],
+  };
   return (
     <div className="act">
       <Finding text={`Quoting the median leaves ${pct(p50.late)} of riders waiting longer than promised. Quoting the P90 cuts that to ${pct(p90.late)}, but over-quotes by ${p90.over_min.toFixed(1)} minutes on average.`} />
@@ -23,17 +32,7 @@ export default function Trips({ a }: { a: TripsAct }) {
       ]} />
       <Card title="A safer quote means fewer late rides but longer promises"
         caption="Share of February trips that took longer than quoted. The median is the most accurate quote; the P90 is the one riders can trust. Many apps show a range for this reason.">
-        <ResponsiveContainer width="100%" height={340}>
-          <BarChart data={a.rules} margin={{ top: 24, right: 8, left: 8, bottom: 4 }}>
-            <CartesianGrid {...grid} />
-            <XAxis dataKey="rule" {...axis} />
-            <YAxis {...axis} tickFormatter={(v) => pct(v)} domain={[0, 0.6]} ticks={[0, 0.2, 0.4, 0.6]} />
-            <Tooltip {...tooltip} formatter={(v) => [pct(Number(v), 1), "Late"]} cursor={{ fill: C.reed, opacity: 0.5 }} />
-            <Bar dataKey="late" fill={C.bad} radius={[4, 4, 0, 0]} maxBarSize={90} isAnimationActive={false}>
-              <LabelList dataKey="late" position="top" formatter={(v) => pct(Number(v))} fill={C.ink} fontSize={13} />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        <EChart option={option} height={340} />
       </Card>
       <p className="caption">
         These figures are {a.n_test.toLocaleString("en-AU")} February test trips. Value at stake applies the drop in

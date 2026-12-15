@@ -22,8 +22,9 @@ export default function Deploy({ d, features, sql, simulate, curLabel, refLabel 
   /** One row per scored record: split ('train' or 'test'), the features, the model output (out) and its value
    *  on the simulated change (out_sim). */
   sql: string;
-  /** The simulated change, column by column (identity for columns it leaves alone). */
-  simulate: (col: string, v: unknown) => unknown;
+  /** The simulated change, column by column (identity for columns it leaves alone); i is the row's place among
+   *  the current rows, for changes that move only some of them. */
+  simulate: (col: string, v: unknown, i: number) => unknown;
   curLabel: string; refLabel?: string;
 }) {
   const [data, setData] = useState<Cols | null>(null);
@@ -39,7 +40,7 @@ export default function Deploy({ d, features, sql, simulate, curLabel, refLabel 
     const pickRows = (xs: unknown[], ref: boolean) => xs.filter((_, i) => isRef[i] === ref);
     const out = features.map((f) => {
       const cur = pickRows(cols[f], false);
-      return { name: f, psi: psi(pickRows(cols[f], true), sim ? cur.map((v) => simulate(f, v)) : cur) };
+      return { name: f, psi: psi(pickRows(cols[f], true), sim ? cur.map((v, i) => simulate(f, v, i)) : cur) };
     });
     out.push({ name: "Model output", psi: psi(pickRows(cols.out, true), pickRows(sim ? cols.out_sim : cols.out, false)) });
     return { rows: out.sort((a, b) => a.psi - b.psi), ms: performance.now() - t0 };

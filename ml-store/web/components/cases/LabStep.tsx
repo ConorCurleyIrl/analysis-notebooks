@@ -13,6 +13,7 @@ const LABS: Record<string, Lab> = {
   "lifetime-value": dynamic(() => import("./lifetime-value/Lab"), { ssr: false, loading }),
   pricing: dynamic(() => import("./pricing/Lab"), { ssr: false, loading }),
   forecasting: dynamic(() => import("./forecasting/Lab"), { ssr: false, loading }),
+  "trip-times": dynamic(() => import("./trip-times/Lab"), { ssr: false, loading }),
 };
 
 export default function LabStep({ slug, step }: { slug: string; step: string }) {

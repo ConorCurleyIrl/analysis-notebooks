@@ -6,6 +6,11 @@
    "bytes": 4794922
   },
   {
+   "name": "grid/trips.parquet",
+   "url": "/data/grid/trips.parquet?v=d7f675e233",
+   "bytes": 1991397
+  },
+  {
    "name": "grid/upsell.parquet",
    "url": "/data/grid/upsell.parquet?v=90f6ff49fc",
    "bytes": 1891716
@@ -49,6 +54,31 @@
    "name": "model/pricing/resid.parquet",
    "url": "/data/model/pricing/resid.parquet?v=53654bd161",
    "bytes": 68112
+  },
+  {
+   "name": "model/trips/deploy.parquet",
+   "url": "/data/model/trips/deploy.parquet?v=d01d82946d",
+   "bytes": 484095
+  },
+  {
+   "name": "model/trips/jan.parquet",
+   "url": "/data/model/trips/jan.parquet?v=c33377e3e7",
+   "bytes": 563065
+  },
+  {
+   "name": "model/trips/routes.parquet",
+   "url": "/data/model/trips/routes.parquet?v=497b86923e",
+   "bytes": 79497
+  },
+  {
+   "name": "model/trips/shrink.parquet",
+   "url": "/data/model/trips/shrink.parquet?v=99ccefa93e",
+   "bytes": 61990
+  },
+  {
+   "name": "model/trips/zones.parquet",
+   "url": "/data/model/trips/zones.parquet?v=f8051fd007",
+   "bytes": 5772
   },
   {
    "name": "model/upsell/scores.parquet",

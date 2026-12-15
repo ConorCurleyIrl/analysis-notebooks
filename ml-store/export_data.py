@@ -714,13 +714,108 @@ def lab_forecasting(D) -> dict:
         variance=var, deploy=deploy, walk=walk("Forecasting"))
 
 
+TR_ROUTES = 2500   # Predict covers the busiest January routes; every other route falls back to a lookup message
+TR_SAMPLE = 150_000
+
+
+def half_mask(n: int) -> np.ndarray:
+    """Which rows the 'half of trips move to a Saturday' drift moves: a hash the browser computes the same way."""
+    return ((np.arange(n, dtype=np.uint64) * np.uint64(2654435761)) % np.uint64(2**32)) / 2**32 < 0.5
+
+
+def lab_trips(D) -> dict:
+    jan, feb, zones, models = D["jan"], D["feb"], D["zones"], D["models"]
+    F = app.TRIP_FEATS
+    # zone ids as small ints; the dropoff is dz in the browser files ("do" is an SQL keyword)
+    ints = lambda df: df.assign(pu=df["pu"].astype("int16"), dz=df["do"].astype("int16")).drop(columns="do")  # noqa: E731
+
+    # Data and Explore: a January sample (of the 800,000 the models trained on), every route's January count, and
+    # the zone names, so the browser can join them
+    s = jan.sample(TR_SAMPLE, random_state=0)
+    write_parquet("model/trips/jan.parquet", ints(s[["pu", "do", "hour", "dow", "minutes"]]).astype(
+        {"hour": "int8", "dow": "int8", "minutes": "float32"}).assign(minutes=lambda x: x["minutes"].round(1))
+        .reset_index(drop=True))
+    cnt = D["jan_counts"].rename_axis("pair").reset_index(name="n")
+    cnt[["pu", "dz"]] = cnt["pair"].str.split("-", expand=True).astype("int16")
+    write_parquet("model/trips/routes.parquet", cnt[["pu", "dz", "n"]].astype({"n": "int32"}))
+    write_parquet("model/trips/zones.parquet", pd.DataFrame({
+        "id": zones["LocationID"].astype("int16"), "zone": zones["Zone"].astype(str), "borough": zones["Borough"].astype(str)}))
+
+    # Features: the encoder's shrinkage, route by route
+    sh = D["shrink"].reset_index(drop=True).rename(columns={"size": "n"})
+    write_parquet("model/trips/shrink.parquet", sh.astype({"mean": "float32", "encoded": "float32", "n": "int32"}))
+    name = {str(int(r.LocationID)): f"{r.Zone} ({r.Borough})" for r in zones.itertuples()}
+    pm = D["pu_means"]
+    pu_means = [dict(zone=name.get(k, k), minutes=r(v, 2)) for k, v in pd.concat([pm.nlargest(7), pm.nsmallest(7)]).items()]
+
+    # Predict: the busiest routes × 7 days × 24 hours, three quantiles, and January's median for the route, day
+    # type and hour where it saw at least 5 trips. Sorted by route, so a lookup reads one small row group.
+    top = cnt.nlargest(TR_ROUTES, "n")
+    g = pd.DataFrame([(p, dw, h) for p in top["pair"] for dw in range(7) for h in range(24)], columns=["pair", "dow", "hour"])
+    g[["pu", "do"]] = g["pair"].str.split("-", expand=True)
+    for q, m in models.items():
+        g[f"p{int(q * 100)}"] = np.round(m.predict(g[F]) * 10).clip(0, 65535).astype("uint16")
+    obs = (jan[jan["pair"].isin(top["pair"])].assign(wk=lambda x: x["dow"] >= 5)
+           .groupby(["pair", "wk", "hour"])["minutes"].agg(["median", "size"]))
+    obs = obs[obs["size"] >= 5]["median"]
+    key = pd.MultiIndex.from_arrays([g["pair"], g["dow"] >= 5, g["hour"]])
+    g["obs"] = pd.array(np.round(obs.reindex(key).to_numpy() * 10), dtype="UInt16")
+    g = ints(g).astype({"dow": "int8", "hour": "int8"}).sort_values(["pu", "dz", "dow", "hour"])
+    write_parquet("grid/trips.parquet", g[["pu", "dz", "dow", "hour", "p10", "p50", "p90", "obs"]].reset_index(drop=True),
+                  row_group_size=168 * 16)  # 16 routes a row group: a lookup reads about 12 KB
+    covered = float(top["n"].sum() / cnt["n"].sum())
+
+    # Deploy: the served P50 pipeline on January (reference) and February samples; half the February trips moved to
+    # a Saturday for the simulated drift, by the same hash the browser uses
+    p50 = models[0.5]
+    ref, cur = jan[F].sample(20_000, random_state=0), feb[F].sample(20_000, random_state=0)
+    simc = cur.assign(dow=np.where(half_mask(len(cur)), 5, cur["dow"]))
+    dep = pd.concat([ref.assign(split="train", out=p50.predict(ref), out_sim=np.nan),
+                     cur.assign(split="test", out=p50.predict(cur), out_sim=p50.predict(simc))], ignore_index=True)
+    write_parquet("model/trips/deploy.parquet", dep.astype({"out": "float32", "out_sim": "float32"}))
+    deploy = deploy_info(
+        "trips", lambda X: p50.predict(X[F]), jan[F], feb[F],
+        [("Purpose", "Quote a ride time, and its 80% range, before pickup"),
+         ("Model", "TargetEncoder on zones and routes + HistGradientBoostingRegressor(loss='quantile'), "
+                   "one pipeline per quantile"),
+         ("Output", "Minutes; P10, P50 and P90 from three pipelines"),
+         ("Trained on", f"{len(jan):,} January 2025 trips (NYC TLC)"),
+         ("Performance", f"February MAE {D['mae']:.1f} min vs {D['mae_base']:.1f} for the route median; "
+                         f"{D['coverage']:.0%} of trips inside the range"),
+         ("Limits", "No traffic, weather or event data; new zones fall back to the overall mean"),
+         ("Retrain", "Monthly on the latest month, as tested here")],
+        "half of trips move to a Saturday", "artefact['models'][0.5].predict(X)")
+
+    # Measure: the rider test, sized on the February rates
+    y, qt = D["y_test"], D["quotes"]
+    late_m = float(np.mean(y > qt["Model median (P50)"] + app.LATE_MIN))
+    late_b = float(np.mean(y > qt["January route median"] + app.LATE_MIN))
+    n_arm = app.ab_size(late_b, late_m)
+    sizes, tr_mae, va_mae = D["lc"]
+    c = D["cands"]
+    return dict(
+        kind="trips", features=F, dummy=app.TR_DUMMY, lin=app.TR_LIN, hgb=app.TR_HGB, dows=app.DOW,
+        n_jan=len(jan), n_feb=len(feb), n_zones=len(zones), n_pairs=D["n_pairs"], n_sample=TR_SAMPLE,
+        n_routes=TR_ROUTES, covered=r(covered, 3), default=dict(pu=161, do=132, dow=1, hour=16),
+        pu_means=pu_means,
+        cands=[dict(name=k, mean=r(c[k][0].mean(), 3), sd=r(c[k][0].std(), 3)) for k in (app.TR_DUMMY, app.TR_LIN, app.TR_HGB)],
+        lc=dict(sizes=[int(x) for x in sizes], train=[r(x, 3) for x in tr_mae.mean(1)], valid=[r(x, 3) for x in va_mae.mean(1)]),
+        mae=r(D["mae"], 3), mae_base=r(D["mae_base"], 3), coverage=r(D["coverage"], 4),
+        pinball=[r(D["pinball"][q], 2) for q in app.QS],
+        by_hour=[dict(hour=int(h), model=r(x["model"], 3), base=r(x["base"], 3)) for h, x in D["by_hour"].iterrows()],
+        cover_hour=[r(x, 4) for x in D["cover_hour"].to_numpy()],
+        measure=dict(late_base=r(late_b, 4), late_model=r(late_m, 4), n_arm=r(n_arm),
+                     days=int(max(1, np.ceil(2 * n_arm / (app.TRIPS_A_YEAR / 365))))),
+        late_min=app.LATE_MIN, deploy=deploy, walk=walk("Trip times"))
+
+
 CASES = {  # name: (train or load, value at stake, Act data, practitioner lab or None while not yet ported)
     "Upsell": (app.fit_upsell, app.up_value, act_upsell, lab_upsell),
     "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value, lab_lifetime_value),
     "Pricing": (app.fit_pricing, app.pr_value, act_pricing, lab_pricing),
     "Marketing": (app.fit_incrementality, app.in_value, act_incrementality, lab_marketing),
     "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting, lab_forecasting),
-    "Trip times": (app.fit_trips, app.tr_value, act_trips, None),
+    "Trip times": (app.fit_trips, app.tr_value, act_trips, lab_trips),
 }
 MEMBER_FIELDS = ["industry", "task", "question", "why", "data", "synthetic", "public", "practice"]
 
