@@ -84,5 +84,437 @@
     "value": 47
    }
   }
+ },
+ "lab": {
+  "kind": "marketing",
+  "treated": [
+   "Alice Springs",
+   "Brisbane City",
+   "Canberra",
+   "Geelong",
+   "Hunter",
+   "Illawarra",
+   "Melbourne North",
+   "Perth South",
+   "SA Regional",
+   "Sunshine Coast",
+   "Sydney City",
+   "Toowoomba"
+  ],
+  "controls": [
+   "Adelaide North",
+   "Adelaide South",
+   "Ballarat",
+   "Bendigo",
+   "Brisbane North",
+   "Brisbane South",
+   "Cairns",
+   "Central Coast",
+   "Darwin",
+   "Gold Coast",
+   "Hobart",
+   "Launceston",
+   "Mandurah",
+   "Melbourne City",
+   "Melbourne East",
+   "Melbourne South",
+   "Melbourne West",
+   "NSW North Coast",
+   "NSW Regional",
+   "Newcastle",
+   "Perth North",
+   "QLD Regional",
+   "Sydney North",
+   "Sydney South",
+   "Sydney West",
+   "Townsville",
+   "VIC Regional",
+   "WA Regional"
+  ],
+  "days": 56,
+  "pre_days": 152,
+  "lift": -0.03298,
+  "did": -0.02867,
+  "naive": 0.41776,
+  "pre_err": 0.02251,
+  "sd": 0.012,
+  "p": 0.0167,
+  "lo": -0.0565,
+  "hi": -0.00946,
+  "known": -0.015,
+  "spend_yr": 5488291,
+  "claimed": 0.1701,
+  "claimed_treated": 24318,
+  "alpha": 0.3793,
+  "coef": [
+   {
+    "region": "Sydney North",
+    "coef": 0.1137
+   },
+   {
+    "region": "Sydney South",
+    "coef": 0.1059
+   },
+   {
+    "region": "Sydney West",
+    "coef": 0.0757
+   },
+   {
+    "region": "Melbourne West",
+    "coef": 0.0577
+   },
+   {
+    "region": "Melbourne South",
+    "coef": 0.057
+   },
+   {
+    "region": "Central Coast",
+    "coef": 0.053
+   },
+   {
+    "region": "NSW Regional",
+    "coef": 0.0522
+   },
+   {
+    "region": "Melbourne East",
+    "coef": 0.0514
+   },
+   {
+    "region": "NSW North Coast",
+    "coef": 0.0492
+   },
+   {
+    "region": "Brisbane North",
+    "coef": 0.0473
+   },
+   {
+    "region": "Gold Coast",
+    "coef": 0.0332
+   },
+   {
+    "region": "Adelaide South",
+    "coef": 0.0315
+   },
+   {
+    "region": "Melbourne City",
+    "coef": 0.0314
+   },
+   {
+    "region": "Cairns",
+    "coef": 0.0287
+   },
+   {
+    "region": "QLD Regional",
+    "coef": 0.0272
+   },
+   {
+    "region": "Mandurah",
+    "coef": 0.0268
+   },
+   {
+    "region": "Newcastle",
+    "coef": 0.0255
+   },
+   {
+    "region": "Ballarat",
+    "coef": 0.0253
+   },
+   {
+    "region": "VIC Regional",
+    "coef": 0.0249
+   },
+   {
+    "region": "Adelaide North",
+    "coef": 0.0232
+   },
+   {
+    "region": "Bendigo",
+    "coef": 0.0231
+   },
+   {
+    "region": "Hobart",
+    "coef": 0.0185
+   },
+   {
+    "region": "Darwin",
+    "coef": 0.0136
+   },
+   {
+    "region": "Perth North",
+    "coef": 0.0094
+   },
+   {
+    "region": "Townsville",
+    "coef": 0.0051
+   },
+   {
+    "region": "Brisbane South",
+    "coef": 0.0049
+   },
+   {
+    "region": "Launceston",
+    "coef": 0.0005
+   },
+   {
+    "region": "WA Regional",
+    "coef": -0.0087
+   }
+  ],
+  "placebo_sd": {
+   "6": 0.01611,
+   "12": 0.012,
+   "18": 0.01223
+  },
+  "test_start": "2026-03-02",
+  "test_end": "2026-04-26",
+  "deploy": {
+   "size_mb": 0.01,
+   "load_ms": 2,
+   "latency_ms": 1.9,
+   "rows_s": 1091400,
+   "sk_version": "1.10.0",
+   "card": [
+    [
+     "Purpose",
+     "The bookings the treated regions would have had: the counterfactual for any test of a lever switched off by region"
+    ],
+    [
+     "Model",
+     "RidgeCV on log bookings of 28 control regions, alpha=0.38, chosen on TimeSeriesSplit"
+    ],
+    [
+     "Output",
+     "Treated regions' expected bookings a day"
+    ],
+    [
+     "Trained on",
+     "152 days before the test"
+    ],
+    [
+     "Performance",
+     "Placebo spread ±1.2% for 12 regions over 8 weeks"
+    ],
+    [
+     "Limits",
+     "Assumes control regions are untouched by the test (no spill-over) and that the relationship holds through the test"
+    ],
+    [
+     "Retrain",
+     "For every new test, on its own before-period"
+    ]
+   ],
+   "sim_label": "a promotion in control regions only",
+   "contract": [
+    {
+     "Feature": "Adelaide North",
+     "Type": "integer",
+     "Accepted values (from training)": "36 to 92",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Adelaide South",
+     "Type": "integer",
+     "Accepted values (from training)": "33 to 84",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Ballarat",
+     "Type": "integer",
+     "Accepted values (from training)": "56 to 144",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Bendigo",
+     "Type": "integer",
+     "Accepted values (from training)": "64 to 132",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Brisbane North",
+     "Type": "integer",
+     "Accepted values (from training)": "53 to 115",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Brisbane South",
+     "Type": "integer",
+     "Accepted values (from training)": "53 to 125",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Cairns",
+     "Type": "integer",
+     "Accepted values (from training)": "33 to 99",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Central Coast",
+     "Type": "integer",
+     "Accepted values (from training)": "245 to 438",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Darwin",
+     "Type": "integer",
+     "Accepted values (from training)": "6 to 28",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Gold Coast",
+     "Type": "integer",
+     "Accepted values (from training)": "47 to 124",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Hobart",
+     "Type": "integer",
+     "Accepted values (from training)": "12 to 37",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Launceston",
+     "Type": "integer",
+     "Accepted values (from training)": "8 to 34",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Mandurah",
+     "Type": "integer",
+     "Accepted values (from training)": "20 to 55",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Melbourne City",
+     "Type": "integer",
+     "Accepted values (from training)": "93 to 198",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Melbourne East",
+     "Type": "integer",
+     "Accepted values (from training)": "94 to 184",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Melbourne South",
+     "Type": "integer",
+     "Accepted values (from training)": "72 to 167",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Melbourne West",
+     "Type": "integer",
+     "Accepted values (from training)": "73 to 184",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "NSW North Coast",
+     "Type": "integer",
+     "Accepted values (from training)": "121 to 250",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "NSW Regional",
+     "Type": "integer",
+     "Accepted values (from training)": "118 to 235",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Newcastle",
+     "Type": "integer",
+     "Accepted values (from training)": "162 to 315",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Perth North",
+     "Type": "integer",
+     "Accepted values (from training)": "32 to 88",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "QLD Regional",
+     "Type": "integer",
+     "Accepted values (from training)": "36 to 92",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Sydney North",
+     "Type": "integer",
+     "Accepted values (from training)": "484 to 819",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Sydney South",
+     "Type": "integer",
+     "Accepted values (from training)": "364 to 657",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Sydney West",
+     "Type": "integer",
+     "Accepted values (from training)": "300 to 538",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "Townsville",
+     "Type": "integer",
+     "Accepted values (from training)": "40 to 100",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "VIC Regional",
+     "Type": "integer",
+     "Accepted values (from training)": "55 to 154",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "WA Regional",
+     "Type": "integer",
+     "Accepted values (from training)": "21 to 58",
+     "Missing": "0.0%"
+    }
+   ],
+   "serving": "# serve.py: load once at start-up, validate every request, score\nimport joblib\nimport pandas as pd\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\nartefact = joblib.load(\"geo-test-sklearn-1.10.0.joblib\")   # trained offline; pin scikit-learn==1.10.0\napp = FastAPI()\n\nclass Row(BaseModel):                       # the input contract, enforced by pydantic\n    Adelaide North: int\n    Adelaide South: int\n    Ballarat: int\n    Bendigo: int\n    Brisbane North: int\n    Brisbane South: int\n    Cairns: int\n    Central Coast: int\n    Darwin: int\n    Gold Coast: int\n    Hobart: int\n    Launceston: int\n    Mandurah: int\n    Melbourne City: int\n    Melbourne East: int\n    Melbourne South: int\n    Melbourne West: int\n    NSW North Coast: int\n    NSW Regional: int\n    Newcastle: int\n    Perth North: int\n    QLD Regional: int\n    Sydney North: int\n    Sydney South: int\n    Sydney West: int\n    Townsville: int\n    VIC Regional: int\n    WA Regional: int\n\n@app.post(\"/score\")\ndef score(rows: list[Row]) -> list[float]:\n    X = pd.DataFrame([r.model_dump() for r in rows])\n    return np.exp(artefact['model'].predict(np.log(X))).tolist()"
+  },
+  "walk": {
+   "steps": [
+    [
+     "Design first",
+     "Randomise regions within size bands, fix the length from a power analysis, and agree the decision each result leads to before the test starts."
+    ],
+    [
+     "Learn the relationship",
+     "<code>RidgeCV</code> predicts the treated regions' bookings from the control regions on the months before the test, with <code>TimeSeriesSplit</code> choosing the penalty."
+    ],
+    [
+     "Predict the counterfactual",
+     "Run the model through the test weeks: bookings the treated regions would have had with brand search on."
+    ],
+    [
+     "Test against noise",
+     "Placebo tests: the same analysis on fake treated groups among the controls. The real effect must stand out from them."
+    ],
+    [
+     "Turn it into a budget",
+     "Return per dollar measured, not claimed; the decision checked across the estimate's range."
+    ]
+   ],
+   "code": "bookings = df.pivot(index=\"date\", columns=\"region\", values=\"bookings\")\ny, X = np.log(bookings[treated].sum(axis=1)), np.log(bookings[controls])\nbefore = bookings.index < \"2026-03-02\"\n\nmodel = RidgeCV(alphas=np.logspace(-2, 3, 20), cv=TimeSeriesSplit(n_splits=5)).fit(X[before], y[before])\ncounterfactual = np.exp(model.predict(X[~before]))\neffect = np.exp(y[~before]).sum() / counterfactual.sum() - 1\n\n# placebo: the same analysis on fake treated groups drawn from the controls\nplacebo = [run(fake=rng.choice(controls, 12, replace=False)) for _ in range(120)]",
+   "tools": [
+    [
+     "sklearn.linear_model.RidgeCV",
+     "RidgeCV"
+    ],
+    [
+     "sklearn.model_selection.TimeSeriesSplit",
+     "TimeSeriesSplit"
+    ]
+   ],
+   "try_this": [
+    "On <b>Explore</b>, see the raw comparison say the treated regions booked more: a size difference, not an effect.",
+    "On <b>Act</b>, set brand bidding kept to 0% and the margin to A$30: is the cut still right at the pessimistic end?",
+    "On <b>Measure</b>, find the shortest test that would detect this effect with 18 regions."
+   ]
+  }
  }
 }

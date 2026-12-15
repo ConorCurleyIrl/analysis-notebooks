@@ -2,10 +2,11 @@
 // Incrementality, Act: how much brand-keyword search to keep. brandCase() is brand_case() from app.py, so the
 // sliders are live.
 import { useState } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import EChart, { type Option } from "@/components/charts/EChart";
+import { fmtAud, grid, pick, refLine, T } from "@/components/charts/theme";
 import { Card, Finding } from "@/components/ui";
 import { aud, pct } from "@/lib/format";
-import { axis, C, type Control, grid, Kpis, Slider, tooltip } from "./kit";
+import { type Control, Kpis, Slider } from "./kit";
 
 export type IncrementalityAct = {
   lift: number; lo: number; hi: number; nat_day: number; spend_yr: number; claimed: number;
@@ -37,8 +38,29 @@ export default function Incrementality({ a }: { a: IncrementalityAct }) {
   const start = Math.min(a.lo, -0.001);
   const data = Array.from({ length: 40 }, (_, i) => {
     const x = start + (i * (0 - start)) / 39;
-    return { effect: -x, net: Math.round(brandCase(a, x, keep, margin).net) };
+    return [-x, Math.round(brandCase(a, x, keep, margin).net)];
   });
+
+  const option: Option = {
+    grid: grid({ left: 78, legend: false }),
+    tooltip: {
+      trigger: "axis", valueFormatter: (v: number) => fmtAud(v),
+      axisPointer: { label: { formatter: (p: { value: number }) => `Brand search adds ${pct(p.value, 1)} of bookings` } },
+    },
+    xAxis: { type: "value", min: 0, max: -start, name: "Bookings brand search adds", axisLabel: { formatter: (v: number) => pct(v, 1) } },
+    yAxis: { type: "value", name: "Net value a year", nameGap: 62, axisLabel: { formatter: (v: number) => aud(v) } },
+    series: [
+      {
+        type: "line", name: "Net a year", data, lineStyle: { color: T.model, width: 3 }, itemStyle: { color: T.model },
+        areaStyle: { color: "rgba(58,123,213,.06)" },
+        markArea: { silent: true, itemStyle: { color: "rgba(58,123,213,.12)" }, label: { position: "insideTopLeft", color: T.ink },
+          data: [[{ xAxis: -a.hi, name: "95% range" }, { xAxis: -a.lo }]] },
+        markLine: refLine("y", 0, "", false),
+      },
+      pick(-a.lift, Math.round(cs.net), "Estimate"),
+    ],
+  };
+
   return (
     <div className="act">
       <Card>
@@ -55,21 +77,7 @@ export default function Incrementality({ a }: { a: IncrementalityAct }) {
         ["Net a year", aud(cs.net), `range ${aud(worst)} to ${aud(best)}`],
       ]} />
       <Card title="Net value across the range of the estimate" caption="If the true effect is at the pessimistic end, is the cut still right?">
-        <ResponsiveContainer width="100%" height={340}>
-          <LineChart data={data} margin={{ top: 20, right: 16, left: 8, bottom: 8 }}>
-            <CartesianGrid {...grid} />
-            <XAxis type="number" dataKey="effect" domain={[0, "dataMax"]} {...axis} tickFormatter={(v) => pct(v, 1)}
-              label={{ value: "Bookings brand search adds", position: "insideBottom", offset: -4, fill: C.text, fontSize: 12 }} />
-            <YAxis {...axis} tickFormatter={(v) => aud(v)} width={72} />
-            <ReferenceArea x1={-a.hi} x2={-a.lo} fill={C.model} fillOpacity={0.12}
-              label={{ value: "95% range", position: "insideTopLeft", fill: C.ink, fontSize: 12 }} />
-            <ReferenceLine y={0} stroke={C.grey} />
-            <Tooltip {...tooltip} labelFormatter={(v) => `Brand search adds ${pct(Number(v), 1)} of bookings`} formatter={(v) => [aud(Number(v)), "Net a year"]} />
-            <Line dataKey="net" stroke={C.model} strokeWidth={3} dot={false} isAnimationActive={false} />
-            <ReferenceDot x={-a.lift} y={Math.round(cs.net)} r={7} fill={C.cone} stroke={C.outline} strokeWidth={2}
-              label={{ value: "Estimate", position: "top", fill: C.ink, fontSize: 12, offset: 10 }} />
-          </LineChart>
-        </ResponsiveContainer>
+        <EChart option={option} height={360} />
       </Card>
       <p className="caption">
         Cut in steps: half the reduction first, re-read with the always-on regional hold-out, then the rest. The

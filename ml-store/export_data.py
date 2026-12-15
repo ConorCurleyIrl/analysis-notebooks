@@ -244,6 +244,52 @@ def lab_upsell(D) -> dict:
         deploy=deploy, walk=walk("Upsell"))
 
 
+def lab_marketing(D) -> dict:
+    d, W, M, pre, T_, C_ = D["d"], D["W"], D["M"], D["pre"], D["T"], D["C"]
+    model = M["model"]
+
+    # Model and Predict: the treated regions' actual and counterfactual bookings, day by day
+    write_parquet("model/marketing/daily.parquet", pd.DataFrame({
+        "date": W.index, "actual": np.asarray(M["act"], float), "cf": np.asarray(M["cf"], float), "pre": pre}))
+    # Evaluate and Measure: every placebo test, for each number of fake-treated regions
+    write_parquet("model/marketing/placebo.parquet", pd.concat(
+        [pd.DataFrame({"regions": k, "lift": v}) for k, v in M["placebo"].items()], ignore_index=True))
+
+    # Deploy: the counterfactual model's inputs (control regions, one column each) and its output
+    score = lambda X: np.exp(model.predict(np.log(X)))  # noqa: E731
+    X = W[C_]
+    dep = X.reset_index(drop=True).assign(split=np.where(pre, "train", "test"), out=score(X))
+    dep["out_sim"] = np.where(pre, np.nan, score(X * 1.04))
+    write_parquet("model/marketing/deploy.parquet", dep)
+
+    pre_err = float(np.mean(np.abs(M["cf"][pre] / M["act"][pre] - 1)))
+    coef = pd.Series(model.coef_, index=C_).sort_values(ascending=False)
+    claimed_t = float(d[(d["period"] == "Before") & (d["treated"] == 1)]["brand_search_last_click"].sum()
+                      / int(pre.sum()) * D["days"])
+    lo, hi = D["ci"]
+    deploy = deploy_info(
+        "geo-test", score, W.loc[pre, C_], W.loc[~pre, C_],
+        [("Purpose", "The bookings the treated regions would have had: the counterfactual for any test of a "
+                     "lever switched off by region"),
+         ("Model", f"RidgeCV on log bookings of {len(C_)} control regions, alpha={model.alpha_:.2g}, "
+                   "chosen on TimeSeriesSplit"),
+         ("Output", "Treated regions' expected bookings a day"),
+         ("Trained on", f"{int(pre.sum())} days before the test"),
+         ("Performance", f"Placebo spread ±{D['sd']:.1%} for 12 regions over {D['days'] // 7} weeks"),
+         ("Limits", "Assumes control regions are untouched by the test (no spill-over) and that the "
+                    "relationship holds through the test"),
+         ("Retrain", "For every new test, on its own before-period")],
+        "a promotion in control regions only", "np.exp(artefact['model'].predict(np.log(X)))")
+    return dict(
+        kind="marketing", treated=T_, controls=C_, days=D["days"], pre_days=int(pre.sum()),
+        lift=r(M["lift"], 5), did=r(M["did"], 5), naive=r(M["naive"], 5), pre_err=r(pre_err, 5),
+        sd=r(D["sd"], 5), p=r(D["p"], 4), lo=r(lo, 5), hi=r(hi, 5), known=app.IN_KNOWN,
+        spend_yr=r(D["spend_yr"]), claimed=r(D["claimed"], 4), claimed_treated=r(claimed_t),
+        alpha=r(model.alpha_, 4), coef=[dict(region=k, coef=r(v, 4)) for k, v in coef.items()],
+        placebo_sd={str(k): r(v.std(), 5) for k, v in M["placebo"].items()},
+        test_start="2026-03-02", test_end="2026-04-26", deploy=deploy, walk=walk("Marketing"))
+
+
 # --------------------------------------------------------------------------
 # The Act step of each case: what the page draws, and what its controls need
 # --------------------------------------------------------------------------
@@ -365,7 +411,7 @@ CASES = {  # name: (train or load, value at stake, Act data, practitioner lab or
     "Upsell": (app.fit_upsell, app.up_value, act_upsell, lab_upsell),
     "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value, None),
     "Pricing": (app.fit_pricing, app.pr_value, act_pricing, None),
-    "Marketing": (app.fit_incrementality, app.in_value, act_incrementality, None),
+    "Marketing": (app.fit_incrementality, app.in_value, act_incrementality, lab_marketing),
     "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting, None),
     "Trip times": (app.fit_trips, app.tr_value, act_trips, None),
 }

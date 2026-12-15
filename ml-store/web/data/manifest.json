@@ -6,6 +6,21 @@
    "bytes": 1891716
   },
   {
+   "name": "model/marketing/daily.parquet",
+   "url": "/data/model/marketing/daily.parquet?v=b866e4fd53",
+   "bytes": 6460
+  },
+  {
+   "name": "model/marketing/deploy.parquet",
+   "url": "/data/model/marketing/deploy.parquet?v=7c573cdfb4",
+   "bytes": 29252
+  },
+  {
+   "name": "model/marketing/placebo.parquet",
+   "url": "/data/model/marketing/placebo.parquet?v=e3a513dc96",
+   "bytes": 4908
+  },
+  {
    "name": "model/upsell/scores.parquet",
    "url": "/data/model/upsell/scores.parquet?v=87dcb9ba9f",
    "bytes": 1226425

@@ -442,9 +442,9 @@ function Predict() {
     xAxis: { type: "log", logBase: 10, min: 5, max: 800, name: "Parcels per month (log)" },
     yAxis: { type: "value", name: "Probability of signing in 90 days", nameGap: 48, axisLabel: { formatter: fmtPct() } },
     series: [
-      { type: "line", name: "_base", stack: "band", data: rows.map((r) => [r.parcels, Math.min(r.p0, r.p1)]),
+      { type: "line", name: "_base", stack: "band", stackStrategy: "all", data: rows.map((r) => [r.parcels, Math.min(r.p0, r.p1)]),
         lineStyle: { opacity: 0 }, tooltip: { show: false }, silent: true },
-      { type: "line", name: "_gap", stack: "band", data: rows.map((r) => [r.parcels, Math.abs(r.p1 - r.p0)]),
+      { type: "line", name: "_gap", stack: "band", stackStrategy: "all", data: rows.map((r) => [r.parcels, Math.abs(r.p1 - r.p0)]),
         lineStyle: { opacity: 0 }, areaStyle: { color: "rgba(58,123,213,.16)" }, tooltip: { show: false }, silent: true },
       { type: "line", name: "Not called", data: rows.map((r) => [r.parcels, r.p0]),
         lineStyle: { color: T.ink, type: "dotted", width: 2.5 }, itemStyle: { color: T.ink } },
