@@ -7229,5 +7229,1084 @@
     ]
    }
   }
+ },
+ "lab": {
+  "kind": "pricing",
+  "estimators": {
+   "naive": "Naive (within product)",
+   "pred": "Predictive boosting",
+   "dml": "Double ML"
+  },
+  "cats": [
+   "Staples",
+   "Dairy",
+   "Produce",
+   "Drinks",
+   "Snacks",
+   "Premium"
+  ],
+  "controls": [
+   "store",
+   "product",
+   "category",
+   "woy",
+   "holiday",
+   "display",
+   "cost_index",
+   "competitor_index",
+   "store_affluence",
+   "store_size"
+  ],
+  "features": [
+   "store",
+   "product",
+   "category",
+   "woy",
+   "holiday",
+   "display",
+   "cost_index",
+   "competitor_index",
+   "store_affluence",
+   "store_size",
+   "price"
+  ],
+  "n_rows": 199680,
+  "r2": {
+   "units": 0.908,
+   "price": 0.987
+  },
+  "cat": [
+   {
+    "key": "Staples",
+    "category": "Staples",
+    "truth": -0.4813,
+    "se": 0.0157,
+    "Naive (within product)": -0.2807,
+    "Predictive boosting": -0.1542,
+    "Double ML": -0.4696
+   },
+   {
+    "key": "Dairy",
+    "category": "Dairy",
+    "truth": -0.7275,
+    "se": 0.0163,
+    "Naive (within product)": -0.5429,
+    "Predictive boosting": -0.2525,
+    "Double ML": -0.6705
+   },
+   {
+    "key": "Produce",
+    "category": "Produce",
+    "truth": -1.2388,
+    "se": 0.0151,
+    "Naive (within product)": -1.5468,
+    "Predictive boosting": -0.4551,
+    "Double ML": -1.223
+   },
+   {
+    "key": "Drinks",
+    "category": "Drinks",
+    "truth": -1.64,
+    "se": 0.016,
+    "Naive (within product)": -1.9905,
+    "Predictive boosting": -0.6319,
+    "Double ML": -1.5976
+   },
+   {
+    "key": "Snacks",
+    "category": "Snacks",
+    "truth": -1.8038,
+    "se": 0.0168,
+    "Naive (within product)": -2.1228,
+    "Predictive boosting": -0.5491,
+    "Double ML": -1.7593
+   },
+   {
+    "key": "Premium",
+    "category": "Premium",
+    "truth": -2.4475,
+    "se": 0.0206,
+    "Naive (within product)": -2.7311,
+    "Predictive boosting": -1.0319,
+    "Double ML": -2.343
+   }
+  ],
+  "prod": [
+   {
+    "key": "DAI-1",
+    "category": "Dairy",
+    "truth": -0.83,
+    "se": 0.0502,
+    "Naive (within product)": -0.7505,
+    "Predictive boosting": -0.4912,
+    "Double ML": -0.7973
+   },
+   {
+    "key": "DAI-2",
+    "category": "Dairy",
+    "truth": -0.62,
+    "se": 0.0493,
+    "Naive (within product)": -0.3565,
+    "Predictive boosting": -0.199,
+    "Double ML": -0.632
+   },
+   {
+    "key": "DAI-3",
+    "category": "Dairy",
+    "truth": -0.6,
+    "se": 0.0396,
+    "Naive (within product)": -0.3111,
+    "Predictive boosting": -0.066,
+    "Double ML": -0.4601
+   },
+   {
+    "key": "DAI-4",
+    "category": "Dairy",
+    "truth": -0.79,
+    "se": 0.0525,
+    "Naive (within product)": -0.7066,
+    "Predictive boosting": -0.2532,
+    "Double ML": -0.7496
+   },
+   {
+    "key": "DAI-5",
+    "category": "Dairy",
+    "truth": -0.6,
+    "se": 0.0368,
+    "Naive (within product)": -0.4557,
+    "Predictive boosting": -0.3462,
+    "Double ML": -0.5747
+   },
+   {
+    "key": "DAI-6",
+    "category": "Dairy",
+    "truth": -0.9,
+    "se": 0.0443,
+    "Naive (within product)": -0.6684,
+    "Predictive boosting": -0.3702,
+    "Double ML": -0.8446
+   },
+   {
+    "key": "DAI-7",
+    "category": "Dairy",
+    "truth": -0.84,
+    "se": 0.0424,
+    "Naive (within product)": -0.5947,
+    "Predictive boosting": -0.1438,
+    "Double ML": -0.7714
+   },
+   {
+    "key": "DAI-8",
+    "category": "Dairy",
+    "truth": -0.64,
+    "se": 0.0451,
+    "Naive (within product)": -0.4747,
+    "Predictive boosting": -0.1505,
+    "Double ML": -0.5421
+   },
+   {
+    "key": "DRI-1",
+    "category": "Drinks",
+    "truth": -1.67,
+    "se": 0.0428,
+    "Naive (within product)": -1.9505,
+    "Predictive boosting": -0.7058,
+    "Double ML": -1.6818
+   },
+   {
+    "key": "DRI-2",
+    "category": "Drinks",
+    "truth": -1.54,
+    "se": 0.0404,
+    "Naive (within product)": -1.9169,
+    "Predictive boosting": -0.4753,
+    "Double ML": -1.5206
+   },
+   {
+    "key": "DRI-3",
+    "category": "Drinks",
+    "truth": -1.8,
+    "se": 0.0455,
+    "Naive (within product)": -2.1927,
+    "Predictive boosting": -0.8347,
+    "Double ML": -1.849
+   },
+   {
+    "key": "DRI-4",
+    "category": "Drinks",
+    "truth": -1.71,
+    "se": 0.0434,
+    "Naive (within product)": -2.0521,
+    "Predictive boosting": -0.6525,
+    "Double ML": -1.6132
+   },
+   {
+    "key": "DRI-5",
+    "category": "Drinks",
+    "truth": -1.56,
+    "se": 0.0385,
+    "Naive (within product)": -1.9877,
+    "Predictive boosting": -0.602,
+    "Double ML": -1.4702
+   },
+   {
+    "key": "DRI-6",
+    "category": "Drinks",
+    "truth": -1.73,
+    "se": 0.0419,
+    "Naive (within product)": -2.1267,
+    "Predictive boosting": -0.5075,
+    "Double ML": -1.6656
+   },
+   {
+    "key": "DRI-7",
+    "category": "Drinks",
+    "truth": -1.78,
+    "se": 0.0461,
+    "Naive (within product)": -1.9893,
+    "Predictive boosting": -0.7519,
+    "Double ML": -1.7316
+   },
+   {
+    "key": "DRI-8",
+    "category": "Drinks",
+    "truth": -1.33,
+    "se": 0.0512,
+    "Naive (within product)": -1.7304,
+    "Predictive boosting": -0.5253,
+    "Double ML": -1.3069
+   },
+   {
+    "key": "PRE-1",
+    "category": "Premium",
+    "truth": -2.42,
+    "se": 0.069,
+    "Naive (within product)": -2.6423,
+    "Predictive boosting": -1.2999,
+    "Double ML": -2.2524
+   },
+   {
+    "key": "PRE-2",
+    "category": "Premium",
+    "truth": -2.35,
+    "se": 0.0537,
+    "Naive (within product)": -2.4733,
+    "Predictive boosting": -0.9907,
+    "Double ML": -2.2262
+   },
+   {
+    "key": "PRE-3",
+    "category": "Premium",
+    "truth": -2.36,
+    "se": 0.0534,
+    "Naive (within product)": -2.7351,
+    "Predictive boosting": -1.324,
+    "Double ML": -2.2931
+   },
+   {
+    "key": "PRE-4",
+    "category": "Premium",
+    "truth": -2.52,
+    "se": 0.0591,
+    "Naive (within product)": -2.9192,
+    "Predictive boosting": -0.777,
+    "Double ML": -2.3998
+   },
+   {
+    "key": "PRE-5",
+    "category": "Premium",
+    "truth": -2.38,
+    "se": 0.0659,
+    "Naive (within product)": -2.5447,
+    "Predictive boosting": -1.0053,
+    "Double ML": -2.2146
+   },
+   {
+    "key": "PRE-6",
+    "category": "Premium",
+    "truth": -2.45,
+    "se": 0.0499,
+    "Naive (within product)": -2.7506,
+    "Predictive boosting": -1.0788,
+    "Double ML": -2.4456
+   },
+   {
+    "key": "PRE-7",
+    "category": "Premium",
+    "truth": -2.58,
+    "se": 0.0488,
+    "Naive (within product)": -2.9903,
+    "Predictive boosting": -0.749,
+    "Double ML": -2.4863
+   },
+   {
+    "key": "PRE-8",
+    "category": "Premium",
+    "truth": -2.52,
+    "se": 0.0612,
+    "Naive (within product)": -2.7733,
+    "Predictive boosting": -1.0301,
+    "Double ML": -2.4202
+   },
+   {
+    "key": "PRO-1",
+    "category": "Produce",
+    "truth": -1.26,
+    "se": 0.0431,
+    "Naive (within product)": -1.5962,
+    "Predictive boosting": -0.5303,
+    "Double ML": -1.2956
+   },
+   {
+    "key": "PRO-2",
+    "category": "Produce",
+    "truth": -1.42,
+    "se": 0.0379,
+    "Naive (within product)": -1.5914,
+    "Predictive boosting": -0.5713,
+    "Double ML": -1.3918
+   },
+   {
+    "key": "PRO-3",
+    "category": "Produce",
+    "truth": -1.11,
+    "se": 0.0403,
+    "Naive (within product)": -1.4697,
+    "Predictive boosting": -0.4558,
+    "Double ML": -1.0947
+   },
+   {
+    "key": "PRO-4",
+    "category": "Produce",
+    "truth": -1.08,
+    "se": 0.0405,
+    "Naive (within product)": -1.3672,
+    "Predictive boosting": -0.3618,
+    "Double ML": -1.0328
+   },
+   {
+    "key": "PRO-5",
+    "category": "Produce",
+    "truth": -1.3,
+    "se": 0.0428,
+    "Naive (within product)": -1.4652,
+    "Predictive boosting": -0.4573,
+    "Double ML": -1.2589
+   },
+   {
+    "key": "PRO-6",
+    "category": "Produce",
+    "truth": -1.37,
+    "se": 0.044,
+    "Naive (within product)": -1.7497,
+    "Predictive boosting": -0.3949,
+    "Double ML": -1.378
+   },
+   {
+    "key": "PRO-7",
+    "category": "Produce",
+    "truth": -1.16,
+    "se": 0.0433,
+    "Naive (within product)": -1.6197,
+    "Predictive boosting": -0.2868,
+    "Double ML": -1.1591
+   },
+   {
+    "key": "PRO-8",
+    "category": "Produce",
+    "truth": -1.21,
+    "se": 0.0419,
+    "Naive (within product)": -1.5026,
+    "Predictive boosting": -0.5828,
+    "Double ML": -1.174
+   },
+   {
+    "key": "SNA-1",
+    "category": "Snacks",
+    "truth": -1.81,
+    "se": 0.0511,
+    "Naive (within product)": -2.0913,
+    "Predictive boosting": -0.8184,
+    "Double ML": -1.7302
+   },
+   {
+    "key": "SNA-2",
+    "category": "Snacks",
+    "truth": -1.6,
+    "se": 0.0415,
+    "Naive (within product)": -1.8464,
+    "Predictive boosting": -0.2125,
+    "Double ML": -1.5053
+   },
+   {
+    "key": "SNA-3",
+    "category": "Snacks",
+    "truth": -1.58,
+    "se": 0.0469,
+    "Naive (within product)": -2.0287,
+    "Predictive boosting": -0.375,
+    "Double ML": -1.4605
+   },
+   {
+    "key": "SNA-4",
+    "category": "Snacks",
+    "truth": -1.83,
+    "se": 0.0451,
+    "Naive (within product)": -2.4324,
+    "Predictive boosting": -0.5252,
+    "Double ML": -1.8393
+   },
+   {
+    "key": "SNA-5",
+    "category": "Snacks",
+    "truth": -1.87,
+    "se": 0.0445,
+    "Naive (within product)": -2.0771,
+    "Predictive boosting": -0.7535,
+    "Double ML": -1.8335
+   },
+   {
+    "key": "SNA-6",
+    "category": "Snacks",
+    "truth": -1.92,
+    "se": 0.0454,
+    "Naive (within product)": -2.271,
+    "Predictive boosting": -0.7125,
+    "Double ML": -1.9828
+   },
+   {
+    "key": "SNA-7",
+    "category": "Snacks",
+    "truth": -1.97,
+    "se": 0.0428,
+    "Naive (within product)": -2.2631,
+    "Predictive boosting": -0.3637,
+    "Double ML": -1.9767
+   },
+   {
+    "key": "SNA-8",
+    "category": "Snacks",
+    "truth": -1.85,
+    "se": 0.0474,
+    "Naive (within product)": -1.9785,
+    "Predictive boosting": -0.6324,
+    "Double ML": -1.7632
+   },
+   {
+    "key": "STA-1",
+    "category": "Staples",
+    "truth": -0.65,
+    "se": 0.0384,
+    "Naive (within product)": -0.5306,
+    "Predictive boosting": -0.3014,
+    "Double ML": -0.6212
+   },
+   {
+    "key": "STA-2",
+    "category": "Staples",
+    "truth": -0.41,
+    "se": 0.0367,
+    "Naive (within product)": -0.2212,
+    "Predictive boosting": -0.2516,
+    "Double ML": -0.4003
+   },
+   {
+    "key": "STA-3",
+    "category": "Staples",
+    "truth": -0.55,
+    "se": 0.0481,
+    "Naive (within product)": -0.3081,
+    "Predictive boosting": -0.1119,
+    "Double ML": -0.5086
+   },
+   {
+    "key": "STA-4",
+    "category": "Staples",
+    "truth": -0.27,
+    "se": 0.043,
+    "Naive (within product)": -0.0115,
+    "Predictive boosting": -0.1967,
+    "Double ML": -0.2454
+   },
+   {
+    "key": "STA-5",
+    "category": "Staples",
+    "truth": -0.59,
+    "se": 0.042,
+    "Naive (within product)": -0.346,
+    "Predictive boosting": -0.1039,
+    "Double ML": -0.6144
+   },
+   {
+    "key": "STA-6",
+    "category": "Staples",
+    "truth": -0.44,
+    "se": 0.0468,
+    "Naive (within product)": -0.2321,
+    "Predictive boosting": -0.0425,
+    "Double ML": -0.4093
+   },
+   {
+    "key": "STA-7",
+    "category": "Staples",
+    "truth": -0.5,
+    "se": 0.0483,
+    "Naive (within product)": -0.3175,
+    "Predictive boosting": -0.1307,
+    "Double ML": -0.4957
+   },
+   {
+    "key": "STA-8",
+    "category": "Staples",
+    "truth": -0.44,
+    "se": 0.0429,
+    "Naive (within product)": -0.2596,
+    "Predictive boosting": -0.0951,
+    "Double ML": -0.4356
+   }
+  ],
+  "base": [
+   {
+    "product": "DAI-1",
+    "category": "Dairy",
+    "price": 3.567,
+    "cost": 2.555,
+    "units": 63653,
+    "truth": -0.83
+   },
+   {
+    "product": "DAI-2",
+    "category": "Dairy",
+    "price": 3.097,
+    "cost": 2.218,
+    "units": 90022,
+    "truth": -0.62
+   },
+   {
+    "product": "DAI-3",
+    "category": "Dairy",
+    "price": 5.263,
+    "cost": 3.77,
+    "units": 111892,
+    "truth": -0.6
+   },
+   {
+    "product": "DAI-4",
+    "category": "Dairy",
+    "price": 3.081,
+    "cost": 2.207,
+    "units": 81749,
+    "truth": -0.79
+   },
+   {
+    "product": "DAI-5",
+    "category": "Dairy",
+    "price": 3.39,
+    "cost": 2.428,
+    "units": 203467,
+    "truth": -0.6
+   },
+   {
+    "product": "DAI-6",
+    "category": "Dairy",
+    "price": 3.392,
+    "cost": 2.429,
+    "units": 112422,
+    "truth": -0.9
+   },
+   {
+    "product": "DAI-7",
+    "category": "Dairy",
+    "price": 3.95,
+    "cost": 2.829,
+    "units": 84299,
+    "truth": -0.84
+   },
+   {
+    "product": "DAI-8",
+    "category": "Dairy",
+    "price": 4.392,
+    "cost": 3.146,
+    "units": 95303,
+    "truth": -0.64
+   },
+   {
+    "product": "DRI-1",
+    "category": "Drinks",
+    "price": 3.695,
+    "cost": 1.372,
+    "units": 68442,
+    "truth": -1.67
+   },
+   {
+    "product": "DRI-2",
+    "category": "Drinks",
+    "price": 4.35,
+    "cost": 1.616,
+    "units": 71666,
+    "truth": -1.54
+   },
+   {
+    "product": "DRI-3",
+    "category": "Drinks",
+    "price": 3.553,
+    "cost": 1.319,
+    "units": 92032,
+    "truth": -1.8
+   },
+   {
+    "product": "DRI-4",
+    "category": "Drinks",
+    "price": 3.668,
+    "cost": 1.362,
+    "units": 66929,
+    "truth": -1.71
+   },
+   {
+    "product": "DRI-5",
+    "category": "Drinks",
+    "price": 3.383,
+    "cost": 1.256,
+    "units": 59487,
+    "truth": -1.56
+   },
+   {
+    "product": "DRI-6",
+    "category": "Drinks",
+    "price": 4.01,
+    "cost": 1.489,
+    "units": 104115,
+    "truth": -1.73
+   },
+   {
+    "product": "DRI-7",
+    "category": "Drinks",
+    "price": 3.156,
+    "cost": 1.172,
+    "units": 72504,
+    "truth": -1.78
+   },
+   {
+    "product": "DRI-8",
+    "category": "Drinks",
+    "price": 4.264,
+    "cost": 1.583,
+    "units": 45188,
+    "truth": -1.33
+   },
+   {
+    "product": "PRE-1",
+    "category": "Premium",
+    "price": 14.319,
+    "cost": 7.179,
+    "units": 15585,
+    "truth": -2.42
+   },
+   {
+    "product": "PRE-2",
+    "category": "Premium",
+    "price": 14.243,
+    "cost": 7.14,
+    "units": 27940,
+    "truth": -2.35
+   },
+   {
+    "product": "PRE-3",
+    "category": "Premium",
+    "price": 14.406,
+    "cost": 7.222,
+    "units": 24856,
+    "truth": -2.36
+   },
+   {
+    "product": "PRE-4",
+    "category": "Premium",
+    "price": 11.877,
+    "cost": 5.954,
+    "units": 28688,
+    "truth": -2.52
+   },
+   {
+    "product": "PRE-5",
+    "category": "Premium",
+    "price": 11.627,
+    "cost": 5.829,
+    "units": 20564,
+    "truth": -2.38
+   },
+   {
+    "product": "PRE-6",
+    "category": "Premium",
+    "price": 15.817,
+    "cost": 7.93,
+    "units": 39756,
+    "truth": -2.45
+   },
+   {
+    "product": "PRE-7",
+    "category": "Premium",
+    "price": 12.787,
+    "cost": 6.411,
+    "units": 29439,
+    "truth": -2.58
+   },
+   {
+    "product": "PRE-8",
+    "category": "Premium",
+    "price": 9.665,
+    "cost": 4.846,
+    "units": 24584,
+    "truth": -2.52
+   },
+   {
+    "product": "PRO-1",
+    "category": "Produce",
+    "price": 2.207,
+    "cost": 1.383,
+    "units": 113410,
+    "truth": -1.26
+   },
+   {
+    "product": "PRO-2",
+    "category": "Produce",
+    "price": 2.78,
+    "cost": 1.742,
+    "units": 130904,
+    "truth": -1.42
+   },
+   {
+    "product": "PRO-3",
+    "category": "Produce",
+    "price": 3.689,
+    "cost": 2.312,
+    "units": 121478,
+    "truth": -1.11
+   },
+   {
+    "product": "PRO-4",
+    "category": "Produce",
+    "price": 2.982,
+    "cost": 1.869,
+    "units": 141724,
+    "truth": -1.08
+   },
+   {
+    "product": "PRO-5",
+    "category": "Produce",
+    "price": 2.815,
+    "cost": 1.764,
+    "units": 83994,
+    "truth": -1.3
+   },
+   {
+    "product": "PRO-6",
+    "category": "Produce",
+    "price": 3.0,
+    "cost": 1.88,
+    "units": 86727,
+    "truth": -1.37
+   },
+   {
+    "product": "PRO-7",
+    "category": "Produce",
+    "price": 2.275,
+    "cost": 1.425,
+    "units": 92702,
+    "truth": -1.16
+   },
+   {
+    "product": "PRO-8",
+    "category": "Produce",
+    "price": 3.571,
+    "cost": 2.238,
+    "units": 110031,
+    "truth": -1.21
+   },
+   {
+    "product": "SNA-1",
+    "category": "Snacks",
+    "price": 3.759,
+    "cost": 1.795,
+    "units": 50619,
+    "truth": -1.81
+   },
+   {
+    "product": "SNA-2",
+    "category": "Snacks",
+    "price": 5.529,
+    "cost": 2.64,
+    "units": 77013,
+    "truth": -1.6
+   },
+   {
+    "product": "SNA-3",
+    "category": "Snacks",
+    "price": 4.446,
+    "cost": 2.123,
+    "units": 47313,
+    "truth": -1.58
+   },
+   {
+    "product": "SNA-4",
+    "category": "Snacks",
+    "price": 4.555,
+    "cost": 2.175,
+    "units": 71403,
+    "truth": -1.83
+   },
+   {
+    "product": "SNA-5",
+    "category": "Snacks",
+    "price": 3.362,
+    "cost": 1.605,
+    "units": 63874,
+    "truth": -1.87
+   },
+   {
+    "product": "SNA-6",
+    "category": "Snacks",
+    "price": 4.291,
+    "cost": 2.049,
+    "units": 47966,
+    "truth": -1.92
+   },
+   {
+    "product": "SNA-7",
+    "category": "Snacks",
+    "price": 4.754,
+    "cost": 2.27,
+    "units": 72818,
+    "truth": -1.97
+   },
+   {
+    "product": "SNA-8",
+    "category": "Snacks",
+    "price": 4.267,
+    "cost": 2.037,
+    "units": 68238,
+    "truth": -1.85
+   },
+   {
+    "product": "STA-1",
+    "category": "Staples",
+    "price": 2.475,
+    "cost": 1.838,
+    "units": 182780,
+    "truth": -0.65
+   },
+   {
+    "product": "STA-2",
+    "category": "Staples",
+    "price": 2.347,
+    "cost": 1.743,
+    "units": 187919,
+    "truth": -0.41
+   },
+   {
+    "product": "STA-3",
+    "category": "Staples",
+    "price": 3.099,
+    "cost": 2.302,
+    "units": 86028,
+    "truth": -0.55
+   },
+   {
+    "product": "STA-4",
+    "category": "Staples",
+    "price": 2.288,
+    "cost": 1.7,
+    "units": 237930,
+    "truth": -0.27
+   },
+   {
+    "product": "STA-5",
+    "category": "Staples",
+    "price": 3.782,
+    "cost": 2.809,
+    "units": 157628,
+    "truth": -0.59
+   },
+   {
+    "product": "STA-6",
+    "category": "Staples",
+    "price": 3.126,
+    "cost": 2.322,
+    "units": 102200,
+    "truth": -0.44
+   },
+   {
+    "product": "STA-7",
+    "category": "Staples",
+    "price": 2.672,
+    "cost": 1.985,
+    "units": 119498,
+    "truth": -0.5
+   },
+   {
+    "product": "STA-8",
+    "category": "Staples",
+    "price": 2.943,
+    "cost": 2.186,
+    "units": 139614,
+    "truth": -0.44
+   }
+  ],
+  "guard": 5,
+  "se_test": 0.1326,
+  "deploy": {
+   "size_mb": 1.26,
+   "load_ms": 244,
+   "latency_ms": 64.4,
+   "rows_s": 61100,
+   "sk_version": "1.10.0",
+   "card": [
+    [
+     "Purpose",
+     "Units a store sells in a week at a given price; drives regular-price reviews"
+    ],
+    [
+     "Model",
+     "Two HistGradientBoostingRegressor nuisance models (units, price) and an elasticity per category from cross-fitted residuals (double machine learning)"
+    ],
+    [
+     "Output",
+     "Expected units at the price given"
+    ],
+    [
+     "Trained on",
+     "199,680 product-store-weeks, July 2024 to June 2026"
+    ],
+    [
+     "Performance",
+     "Category elasticities within 0.05 of the truth (synthetic)"
+    ],
+    [
+     "Limits",
+     "Regular-price moves within the range seen; no cross-product effects (a cut on one snack steals from another)"
+    ],
+    [
+     "Retrain",
+     "Each quarter, and after every store price test"
+    ]
+   ],
+   "sim_label": "competitor prices down 5%",
+   "contract": [
+    {
+     "Feature": "store",
+     "Type": "category",
+     "Accepted values (from training)": "40 known values, e.g. S00, S01, S02",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "product",
+     "Type": "category",
+     "Accepted values (from training)": "48 known values, e.g. STA-1, STA-2, STA-3",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "category",
+     "Type": "category",
+     "Accepted values (from training)": "6 known values, e.g. Staples, Dairy, Produce",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "woy",
+     "Type": "integer",
+     "Accepted values (from training)": "1 to 52",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "holiday",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "display",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "cost_index",
+     "Type": "number",
+     "Accepted values (from training)": "98.2 to 106.8",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "competitor_index",
+     "Type": "number",
+     "Accepted values (from training)": "89.4 to 112.4",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "store_affluence",
+     "Type": "number",
+     "Accepted values (from training)": "-1.92 to 1.57",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "store_size",
+     "Type": "number",
+     "Accepted values (from training)": "0.54 to 1.87",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "price",
+     "Type": "number",
+     "Accepted values (from training)": "1.26 to 17.64",
+     "Missing": "0.0%"
+    }
+   ],
+   "serving": "# serve.py: load once at start-up, validate every request, score\nimport joblib\nimport pandas as pd\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\nartefact = joblib.load(\"pricing-sklearn-1.10.0.joblib\")   # trained offline; pin scikit-learn==1.10.0\napp = FastAPI()\n\nclass Row(BaseModel):                       # the input contract, enforced by pydantic\n    store: str\n    product: str\n    category: str\n    woy: int\n    holiday: int\n    display: int\n    cost_index: float\n    competitor_index: float\n    store_affluence: float\n    store_size: float\n    price: float\n\n@app.post(\"/score\")\ndef score(rows: list[Row]) -> list[float]:\n    X = pd.DataFrame([r.model_dump() for r in rows])\n    return artefact['q'].predict(X) + theta * (np.log(X['price']) - artefact['m'].predict(X)).tolist()"
+  },
+  "walk": {
+   "steps": [
+    [
+     "Frame it",
+     "The decision is the regular price at each review. The number it needs is the elasticity: % change in units for a 1% change in price, by category and product."
+    ],
+    [
+     "Name the confounders",
+     "Everything that moves both price and demand: season, holidays, displays, costs, competitor prices, the store."
+    ],
+    [
+     "Cross-fit two models",
+     "<code>HistGradientBoostingRegressor</code> predicts units and price from the controls, out of fold with <code>GroupKFold</code> on weeks."
+    ],
+    [
+     "Regress the residuals",
+     "What is left of units against what is left of price. The slope is the elasticity, with a standard error."
+    ],
+    [
+     "Price inside a guardrail",
+     "The margin-maximising price for each product, within ±5%, then a store price test before the chain moves."
+    ]
+   ],
+   "code": "X = df[[\"store\", \"product\", \"woy\", \"holiday\", \"display\", \"cost_index\", \"competitor_index\", ...]]\nboost = HistGradientBoostingRegressor(categorical_features=\"from_dtype\")\ncv = GroupKFold(n_splits=3)                     # hold out whole weeks\n\n# double machine learning: remove what the controls explain from both units and price\nunits_left = np.log1p(df.units) - cross_val_predict(boost, X, np.log1p(df.units), cv=cv, groups=df.week)\nprice_left = np.log(df.price) - cross_val_predict(boost, X, np.log(df.price), cv=cv, groups=df.week)\n\n# the elasticity is the slope of one on the other\nelasticity = LinearRegression(fit_intercept=False).fit(price_left.to_frame(), units_left).coef_[0]",
+   "tools": [
+    [
+     "sklearn.ensemble.HistGradientBoostingRegressor",
+     "HistGradientBoostingRegressor"
+    ],
+    [
+     "sklearn.model_selection.cross_val_predict",
+     "cross_val_predict"
+    ],
+    [
+     "sklearn.model_selection.GroupKFold",
+     "GroupKFold"
+    ],
+    [
+     "sklearn.linear_model.LinearRegression",
+     "LinearRegression"
+    ]
+   ],
+   "try_this": [
+    "On <b>Model</b>, compare the predictive model's elasticities with the truth: accurate on sales, wrong on price.",
+    "On <b>Act</b>, widen the guardrail to 20% and watch naive pricing lose margin on premium lines.",
+    "On <b>Predict</b>, pick a staple and raise its price 10%: volume barely moves."
+   ]
+  }
  }
 }

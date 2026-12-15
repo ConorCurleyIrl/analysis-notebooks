@@ -31,6 +31,16 @@
    "bytes": 4908
   },
   {
+   "name": "model/pricing/deploy.parquet",
+   "url": "/data/model/pricing/deploy.parquet?v=92c76b045e",
+   "bytes": 1105629
+  },
+  {
+   "name": "model/pricing/resid.parquet",
+   "url": "/data/model/pricing/resid.parquet?v=53654bd161",
+   "bytes": 68112
+  },
+  {
    "name": "model/upsell/scores.parquet",
    "url": "/data/model/upsell/scores.parquet?v=87dcb9ba9f",
    "bytes": 1226425

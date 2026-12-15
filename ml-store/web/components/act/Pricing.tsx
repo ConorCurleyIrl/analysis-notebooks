@@ -1,10 +1,11 @@
 "use client";
 // Pricing, Act: the next regular-price review inside a guardrail. Every guardrail from 2% to 20% is precomputed.
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import EChart, { type Option } from "@/components/charts/EChart";
+import { legendBottom, T } from "@/components/charts/theme";
 import { Card, Finding } from "@/components/ui";
-import { aud, pct } from "@/lib/format";
-import { axis, C, grid, Kpis, legend, Slider, tooltip } from "./kit";
+import { aud, money, pct } from "@/lib/format";
+import { Kpis, Slider } from "./kit";
 
 type Plan = {
   margin: number; margin_naive: number; up: number; down: number; units: number;
@@ -22,6 +23,18 @@ export default function Pricing({ a }: { a: PricingAct }) {
   const naive = wrong.length
     ? `Priced on the naive elasticities, ${wrong.join(" and ")} go the wrong way and the review earns ${aud(p.margin_naive)}.`
     : `Naive elasticities earn ${aud(p.margin_naive)} at this guardrail.`;
+  const bar = (name: string, key: "dml" | "naive", color: string) => ({
+    type: "bar", name, barGap: "8%", itemStyle: { color, borderRadius: [4, 4, 0, 0] },
+    data: p.by_category.map((c) => c[key]),
+  });
+  const option: Option = {
+    grid: { left: 72, right: 12, top: 12, bottom: 64 },
+    legend: legendBottom,
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v: number) => aud(v) },
+    xAxis: { type: "category", data: p.by_category.map((c) => c.category) },
+    yAxis: { type: "value", axisLabel: { formatter: (v: number) => money(v) } },
+    series: [bar("Double ML pricing", "dml", T.model), bar("Naive pricing", "naive", T.grey)],
+  };
   const prices = [...p.prices].sort((x, y) => Math.abs(y.change) - Math.abs(x.change));
   return (
     <div className="act">
@@ -38,17 +51,7 @@ export default function Pricing({ a }: { a: PricingAct }) {
       ]} />
       <div className="grid split">
         <Card title="Margin change by category" caption="A year, judged with the true elasticities.">
-          <ResponsiveContainer width="100%" height={340}>
-            <BarChart data={p.by_category} margin={{ top: 8, right: 8, left: 8, bottom: 4 }} barGap={2}>
-              <CartesianGrid {...grid} />
-              <XAxis dataKey="category" {...axis} />
-              <YAxis {...axis} tickFormatter={(v) => aud(v)} width={70} />
-              <Tooltip {...tooltip} formatter={(v, n) => [aud(Number(v)), n]} cursor={{ fill: C.reed, opacity: 0.5 }} />
-              <Legend {...legend} />
-              <Bar dataKey="dml" name="Double ML pricing" fill={C.model} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-              <Bar dataKey="naive" name="Naive pricing" fill={C.grey} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-            </BarChart>
-          </ResponsiveContainer>
+          <EChart option={option} height={340} />
         </Card>
         <Card title="The price list for the next review" caption="Largest moves first.">
           <div className="tablebox">

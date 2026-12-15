@@ -385,6 +385,57 @@ def lab_lifetime_value(D) -> dict:
         deploy=deploy, walk=walk("Lifetime value"))
 
 
+def lab_pricing(D) -> dict:
+    g, M, cat, prod, base = D["g"], D["M"], D["cat"], D["prod"], D["base"]
+    E = [app.NAIVE_E, app.PRED_E, app.DML_E]
+
+    # Features: what is left of units and price once the controls have explained what they can (a sample)
+    write_parquet("model/pricing/resid.parquet", M["resid"].reset_index(drop=True).astype({"rp": "float32", "ry": "float32"}))
+
+    # Deploy: the served demand function, on the same samples app.drift_table draws (50,000 reference rows, and
+    # the last 13 weeks), with its output on the simulated change
+    q, m, theta = M["q"], M["m"], cat[app.DML_E]
+
+    def demand(X):
+        e = theta.reindex(X["category"].astype(str)).to_numpy()
+        return np.expm1(q.predict(X[app.PR_CONTROLS]) + e * (np.log(X["price"]) - m.predict(X[app.PR_CONTROLS])))
+
+    cols = [*app.PR_CONTROLS, "price"]
+    recent = g["week"] >= g["week"].max() - pd.Timedelta(weeks=12)
+    ref = g.loc[~recent, cols].sample(min((~recent).sum(), 50_000), random_state=0)
+    cur = g.loc[recent, cols].sample(min(recent.sum(), 50_000), random_state=0)
+    simc = cur.assign(competitor_index=cur["competitor_index"] * .95)
+    dep = pd.concat([ref.assign(split="train", out=demand(ref), out_sim=np.nan),
+                     cur.assign(split="test", out=demand(cur), out_sim=demand(simc))], ignore_index=True)
+    dep = dep.astype({c: str for c in ("store", "product", "category")}).astype({"out": "float32", "out_sim": "float32"})
+    write_parquet("model/pricing/deploy.parquet", dep)
+    deploy = deploy_info(
+        "pricing", demand, g.loc[~recent, cols], g.loc[recent, cols],
+        [("Purpose", "Units a store sells in a week at a given price; drives regular-price reviews"),
+         ("Model", "Two HistGradientBoostingRegressor nuisance models (units, price) and an elasticity per "
+                   "category from cross-fitted residuals (double machine learning)"),
+         ("Output", "Expected units at the price given"),
+         ("Trained on", f"{len(g):,} product-store-weeks, July 2024 to June 2026"),
+         ("Performance", f"Category elasticities within {np.mean(np.abs(cat[app.DML_E] - cat['truth'])):.2f} of "
+                         "the truth (synthetic)"),
+         ("Limits", "Regular-price moves within the range seen; no cross-product effects (a cut on one snack "
+                    "steals from another)"),
+         ("Retrain", "Each quarter, and after every store price test")],
+        "competitor prices down 5%", "artefact['q'].predict(X) + theta * (np.log(X['price']) - artefact['m'].predict(X))")
+
+    est = lambda t: [dict(key=k, category=str(row["category"]), truth=r(row["truth"], 4), se=r(row["se"], 4),  # noqa: E731
+                          **{e: r(row[e], 4) for e in E}) for k, row in t.iterrows()]
+    resid_sd = float(M["resid"]["ry"].std())
+    se_test = resid_sd / (np.sqrt(20 * 8 * 48 / 6) * .05)
+    return dict(
+        kind="pricing", estimators=dict(naive=app.NAIVE_E, pred=app.PRED_E, dml=app.DML_E), cats=app.PR_CATS,
+        controls=app.PR_CONTROLS, features=cols, n_rows=len(g), r2={k: r(v, 3) for k, v in M["r2"].items()},
+        cat=est(cat), prod=est(prod),
+        base=[dict(product=k, category=row["category"], price=r(row["price"], 3), cost=r(row["cost"], 3),
+                   units=r(row["units"]), truth=r(row["truth"], 4)) for k, row in base.iterrows()],
+        guard=app.PR_GUARD, se_test=r(se_test, 4), deploy=deploy, walk=walk("Pricing"))
+
+
 # --------------------------------------------------------------------------
 # The Act step of each case: what the page draws, and what its controls need
 # --------------------------------------------------------------------------
@@ -505,7 +556,7 @@ def act_forecasting(D) -> dict:
 CASES = {  # name: (train or load, value at stake, Act data, practitioner lab or None while not yet ported)
     "Upsell": (app.fit_upsell, app.up_value, act_upsell, lab_upsell),
     "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value, lab_lifetime_value),
-    "Pricing": (app.fit_pricing, app.pr_value, act_pricing, None),
+    "Pricing": (app.fit_pricing, app.pr_value, act_pricing, lab_pricing),
     "Marketing": (app.fit_incrementality, app.in_value, act_incrementality, lab_marketing),
     "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting, None),
     "Trip times": (app.fit_trips, app.tr_value, act_trips, None),
