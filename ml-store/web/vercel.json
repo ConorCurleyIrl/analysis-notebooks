@@ -1,17 +1,79 @@
 {
   "redirects": [
-    { "source": "/cases/incrementality", "destination": "/cases/marketing", "permanent": true },
-    { "source": "/cases/trips", "destination": "/cases/trip-times", "permanent": true }
+    {
+      "source": "/cases/incrementality",
+      "destination": "/cases/marketing",
+      "permanent": true
+    },
+    {
+      "source": "/cases/trips",
+      "destination": "/cases/trip-times",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "case",
+          "value": "(?<slug>[a-z-]+)"
+        }
+      ],
+      "destination": "/cases/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "page",
+          "value": "levers"
+        }
+      ],
+      "destination": "/levers",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "page",
+          "value": "patterns"
+        }
+      ],
+      "destination": "/patterns",
+      "permanent": true
+    }
   ],
   "headers": [
-    { "source": "/(.*)opengraph-image", "headers": [{ "key": "Content-Type", "value": "image/png" }] },
+    {
+      "source": "/(.*)opengraph-image",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "image/png"
+        }
+      ]
+    },
     {
       "source": "/data/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/duckdb/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
     }
   ]
 }

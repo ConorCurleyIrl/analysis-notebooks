@@ -46,8 +46,5 @@ export function getCase(slug: string): CaseData {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
-// The Streamlit practitioner lab. Set NEXT_PUBLIC_LAB_URL in Vercel; links are hidden until it is set.
-export const LAB_URL = process.env.NEXT_PUBLIC_LAB_URL ?? "";
-export const labLink = (slug: string) => `${LAB_URL}/?case=${slug}&view=practitioner`;
 
 export { aud, gloss, money, payback, pct } from "@/lib/format";

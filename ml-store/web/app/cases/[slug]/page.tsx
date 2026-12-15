@@ -8,7 +8,7 @@ import CaseViews from "@/components/CaseViews";
 import LabStep from "@/components/cases/LabStep";
 import { Chips, Code } from "@/components/lab/kit";
 import { Card, Finding, G, Rows } from "@/components/ui";
-import { type CaseData, getCase, LAB_URL, labLink, money, payback, site } from "@/lib/data";
+import { type CaseData, getCase, money, payback, site } from "@/lib/data";
 
 // One page per case, all written at build time
 export const dynamicParams = false;
@@ -167,13 +167,6 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
       <div style={{ marginTop: "1rem" }}>
         <CaseViews exec={exec} pro={pro} proFooter={c.lab && <HowBuilt w={c.lab.walk} />} />
       </div>
-      {LAB_URL && !c.lab && (
-        <div style={{ marginTop: "1rem" }}>
-        <Card title="See the full build" caption="Data, features, model, evaluation and deployment, with the scikit-learn code.">
-          <a className="button" href={labLink(c.slug)} target="_blank" rel="noreferrer">Open {c.name} in the practitioner lab →</a>
-        </Card>
-        </div>
-      )}
     </>
   );
 }

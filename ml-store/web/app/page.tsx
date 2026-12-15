@@ -1,5 +1,5 @@
 import { Button, Card, Hero, Rows } from "@/components/ui";
-import { LAB_URL, money, site } from "@/lib/data";
+import { money, site } from "@/lib/data";
 
 export default function Start() {
   const P = site.pages.start;
@@ -49,12 +49,8 @@ export default function Start() {
         <p className="problem">
           Three steps. <b>Frame</b> is the brief and the judgment calls, <b>Act</b> is the decision the model
           changes, <b>Measure</b> is how the value is proven and when to stop.
-          {LAB_URL && (
-            <>
-              {" "}The full build of each, in ten steps from data to drift monitoring with the scikit-learn code, is in
-              the <a href={LAB_URL} target="_blank" rel="noreferrer">practitioner lab</a>.
-            </>
-          )}
+          {" "}The full build of each, in ten steps from data to drift monitoring with the scikit-learn code, is
+          in its <b>Practitioner</b> view: the queries run in your browser on DuckDB-WASM.
         </p>
       </Card>
     </>
