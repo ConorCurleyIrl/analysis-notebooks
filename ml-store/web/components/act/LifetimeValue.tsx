@@ -1,9 +1,9 @@
 "use client";
 // Lifetime value, Act: four groups by lapse risk and three-year value, and what each gets.
-import { CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
+import EChart, { type Option } from "@/components/charts/EChart";
+import { fmtPct, legendBottom, T } from "@/components/charts/theme";
 import { Card, Finding } from "@/components/ui";
 import { aud, money, pct } from "@/lib/format";
-import { axis, C, grid, legend, tooltip } from "./kit";
 
 export type LifetimeValueAct = {
   r_thr: number; v_thr: number; n_test: number; n_all: number; protect_share: number;
@@ -11,37 +11,31 @@ export type LifetimeValueAct = {
   points: { risk: number[]; value: number[]; group: string[] };
 };
 
-/** Small translucent dots, so 3,000 members stay readable. */
-const dot = (fill: string) => (p: { cx?: number; cy?: number }) => <circle cx={p.cx} cy={p.cy} r={2.6} fill={fill} fillOpacity={0.55} />;
-
 export default function LifetimeValue({ a }: { a: LifetimeValueAct }) {
   const { risk, value, group } = a.points;
-  const series = a.groups.map((g) => ({
-    ...g,
-    data: risk.flatMap((r, i) => (group[i] === g.name ? [{ risk: r, value: value[i] }] : [])),
-  }));
+  const line = { color: T.grey, type: "dashed", width: 1.5 };
+  const option: Option = {
+    grid: { left: 72, right: 20, top: 16, bottom: 80 },
+    legend: legendBottom,
+    tooltip: { trigger: "item", formatter: (p: { seriesName: string; value: number[] }) => `${p.seriesName}<br/>Lapse risk ${pct(p.value[0], 1)} · value ${aud(p.value[1])}` },
+    xAxis: { type: "value", min: 0, max: 0.45, name: "Lapse risk", axisLabel: { formatter: fmtPct() } },
+    yAxis: { type: "value", min: -15000, max: 20000, interval: 5000, name: "Expected three-year value", nameGap: 58,
+      axisLabel: { formatter: (v: number) => money(v) } },
+    series: a.groups.map((g, i) => ({
+      type: "scatter", name: g.name, symbolSize: 5, large: true,
+      itemStyle: { color: g.colour, opacity: 0.55 }, emphasis: { focus: "series", itemStyle: { opacity: 0.9 } },
+      data: risk.flatMap((r, j) => (group[j] === g.name ? [[r, value[j]]] : [])),
+      ...(i === 0 ? { markLine: { silent: true, symbol: "none", lineStyle: line, label: { show: false },
+        data: [{ xAxis: a.r_thr }, { yAxis: a.v_thr }] } } : {}),
+    })),
+  };
   return (
     <div className="act">
       <Finding text={`${pct(a.protect_share)} of members are both valuable and likely to leave: the Protect group. They get the retention call; the other groups get cheaper contact or none.`} />
       <div className="grid split">
         <Card title="Four groups, four actions"
-          caption={`3,000 held-out members. Lines at twice the portfolio lapse rate and the median value (${aud(a.v_thr)}).`}>
-          <ResponsiveContainer width="100%" height={400}>
-            <ScatterChart margin={{ top: 8, right: 12, left: 8, bottom: 8 }}>
-              <CartesianGrid {...grid} />
-              <XAxis type="number" dataKey="risk" name="Lapse risk" domain={[0, 0.45]} allowDataOverflow {...axis}
-                tickFormatter={(v) => pct(v)} label={{ value: "Lapse risk", position: "insideBottom", offset: -4, fill: C.text, fontSize: 12 }} />
-              <YAxis type="number" dataKey="value" name="Three-year value" domain={[-15000, 20000]} allowDataOverflow {...axis}
-                ticks={[-15000, -10000, -5000, 0, 5000, 10000, 15000, 20000]} tickFormatter={(v) => money(v)} width={70} />
-              <ReferenceLine x={a.r_thr} stroke={C.grey} strokeDasharray="5 4" />
-              <ReferenceLine y={a.v_thr} stroke={C.grey} strokeDasharray="5 4" />
-              <Tooltip {...tooltip} formatter={(v, n) => [n === "Lapse risk" ? pct(Number(v), 1) : aud(Number(v)), n]} />
-              <Legend {...legend} verticalAlign="bottom" wrapperStyle={{ ...legend.wrapperStyle, paddingTop: 12 }} />
-              {series.map((s) => (
-                <Scatter key={s.name} name={s.name} data={s.data} fill={s.colour} shape={dot(s.colour)} isAnimationActive={false} />
-              ))}
-            </ScatterChart>
-          </ResponsiveContainer>
+          caption={`3,000 held-out members. Lines at twice the portfolio lapse rate and the median value (${aud(a.v_thr)}). Hover a group in the legend to pick it out.`}>
+          <EChart option={option} height={430} />
         </Card>
         <Card title="The playbook" caption="Held-out members in each corner, with what actually happened to them.">
           <table className="ptable">

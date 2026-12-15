@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Pixelify_Sans } from "next/font/google";
 import Nav from "@/components/Nav";
-import { LAB_URL, site } from "@/lib/data";
+import { site } from "@/lib/data";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -52,12 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="https://github.com/ConorCurleyIrl" target="_blank" rel="noreferrer">GitHub</a>
             <br />
             {site.pages.data_footer}
-            {LAB_URL && (
-              <>
-                {" "}The full builds, with the scikit-learn code, are in the{" "}
-                <a href={LAB_URL} target="_blank" rel="noreferrer">practitioner lab</a>.
-              </>
-            )}
+            {" "}The full builds, with the scikit-learn code, are in each case&apos;s Practitioner view.
           </footer>
         </div>
       </body>

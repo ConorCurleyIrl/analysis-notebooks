@@ -1,6 +1,6 @@
-"""The Value Case: all text, cases and assumptions, kept apart from the Streamlit UI.
+"""The Value Case: all text, cases and assumptions.
 
-Pure data (dicts and lists, no Streamlit), so app.py and export_json.py read the same source.
+Pure data (dicts and lists), read by models.py and export_data.py, which writes it out for the site.
 """
 
 # ==========================================================================
@@ -751,3 +751,83 @@ PAGES = dict(
                   "decision, an owner, a baseline and a test.",
     ),
 )
+
+
+# The one-line description under each step's title, case by case (the build steps), and for the two steps
+# every case shares (the lenses)
+STEP_BLURBS = {'Forecasting': {'Data': 'Five financial years of daily bookings by customer type, every lever the business pulls, '
+                         'and the FY27 plan inputs.',
+                 'Explore': 'Seasonality, growth and who is booking: the patterns the plan has to carry.',
+                 'Features': 'Each planning question becomes a term in one additive model, so the forecast can be '
+                             'split by driver.',
+                 'Model': 'One model per customer type, the penalty chosen on yearly folds, and backtests against '
+                          'last year plus growth.',
+                 'Evaluate': 'Three years planned as they would have been: monthly error, the 12-month total, and '
+                             'what last-click attribution gets wrong.',
+                 'Predict': 'FY27 by month: bookings by customer type, attachments and margin, with a range.',
+                 'Act': 'The FY27 bridge from base to forecast, a scenario planner, the budget split that earns '
+                        'most, and what the plan hands to other teams.',
+                 'Deploy': 'Ship the driver models: artefact, latency, model card, input contract and a drift '
+                           'monitor.'},
+ 'Pricing': {'Data': 'Two years of weekly sales and prices for 48 products in 40 stores, with every input the '
+                     'pricing team used to set those prices.',
+             'Explore': 'Prices are not random: promotions land in peak weeks and affluent stores pay more. That is '
+                        'the trap.',
+             'Features': 'The controls are everything that moves both price and demand. Leave one out and the '
+                         'elasticity absorbs it.',
+             'Model': 'Three estimates of the same number: naive, a predictive model, and double machine learning.',
+             'Evaluate': 'Against the true elasticities (known only because the data is synthetic), product by '
+                         'product.',
+             'Predict': "Pick a product and move its price: units and margin, with the estimate's range.",
+             'Act': 'Regular prices for the next review, inside a guardrail, and what pricing on the wrong '
+                    'elasticity costs.',
+             'Deploy': 'Ship the demand function: artefact, latency, model card, input contract and a drift '
+                       'monitor.'},
+ 'Marketing': {'Data': 'Daily bookings in 40 regions for five months before the test and the eight test weeks.',
+               'Explore': 'What the ad platform claims, and what the raw comparison of regions suggests. Both '
+                          'mislead.',
+               'Features': 'The design is the feature: regions chosen at random within size bands, and a long '
+                           'before-period to learn from.',
+               'Model': 'A synthetic control: the treated regions predicted from the control regions, learned before '
+                        'the test.',
+               'Evaluate': 'Placebo tests: the same analysis on fake tests among control regions shows what noise '
+                           'alone produces.',
+               'Predict': 'The counterfactual for the test weeks: bookings the treated regions would have had with '
+                          'brand search on.',
+               'Act': 'Brand-keyword spend for next year, and how the answer depends on the range of the estimate.',
+               'Deploy': 'Ship the read-out: the counterfactual model, its contract and a drift monitor for the next '
+                         'test.'},
+ 'Trip times': {'Data': 'One row per trip: where it started and ended, when, and how long it took.',
+                'Explore': 'Rush hour doubles some rides, and most routes have only a handful of trips.',
+                'Features': "Encode 260 zones and tens of thousands of routes without leaking each trip's own time.",
+                'Model': 'Three candidate designs on a January hold-out, and a learning curve: is more data worth '
+                         'it?',
+                'Evaluate': 'February, the month the models never saw: error by hour, and whether the range holds.',
+                'Predict': 'Pick a route, a day and an hour: the quote and its 80% range re-score live.',
+                'Act': "Which number to show the rider? Compare quoting rules on February's trips.",
+                'Deploy': 'Ship the quote service: artefact, latency, model card, input contract and a drift '
+                          'monitor.'},
+ 'Lifetime value': {'Data': 'What we have at the 30 June 2025 snapshot, and the two outcomes measured after it.',
+                    'Explore': 'Where value and lapse sit before any model: the patterns a model should find.',
+                    'Features': 'One rule against leakage, a feature screen, and pipelines that make preparation '
+                                'part of the model.',
+                    'Model': 'A dummy, a logistic baseline and tuned boosting on the same stratified folds.',
+                    'Evaluate': 'Members the models never saw: ranking, calibration and what drives each score.',
+                    'Predict': 'Describe a member: three-year value with a range, and lapse risk, re-scored live.',
+                    'Act': 'Two scores become four actions, and a retention list ordered by risk.',
+                    'Deploy': 'Ship the lapse model: artefact, latency, model card, input contract and a drift '
+                              'monitor.'},
+ 'Upsell': {'Data': 'Every account, whether it was called (at random), and whether it signed within 90 days.',
+            'Explore': "The call's effect differs by account: plain signing rates already show it.",
+            'Features': 'Randomisation is what makes uplift measurable: check it held, and decide how each column '
+                        'reaches the models.',
+            'Model': 'Three learner designs compared at the same call budget: response, S-learner and T-learner.',
+            'Evaluate': 'Held-out accounts: uplift curves, segments against the truth, and whether sizes are right.',
+            'Predict': 'Describe an account: chance of signing with and without a call.',
+            'Act': 'Put a price on a call and a value on a contract: how many accounts to call, and which.',
+            'Deploy': 'Ship the two-model scorer: artefact, latency, model card, input contract and a drift '
+                      'monitor.'}}
+
+LENS_BLURBS = {'Frame': 'The brief, agreed before any data is pulled: the decision, who owns it, how success is measured, and the '
+          'judgment calls the library cannot make.',
+ 'Measure': 'After launch: how the value is proven against a control, who watches it, and when to switch it off.'}

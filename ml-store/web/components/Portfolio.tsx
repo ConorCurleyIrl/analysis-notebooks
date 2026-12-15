@@ -7,7 +7,7 @@ const FLOOR = 12_000; // ideas with no measurable value sit on the "none" line
 const x = (weeks: number) => L + ((weeks - 3) / 20) * (W - L - R);
 const y = (v: number) => T + (1 - (Math.log10(Math.max(v, FLOOR)) - Math.log10(8e3)) / (Math.log10(2e7) - Math.log10(8e3))) * (H - T - B);
 
-// Where each label sits, so they do not collide (as LABEL_POS in app.py)
+// Where each label sits, so they do not collide
 const POS: Record<string, [number, number, "start" | "middle" | "end"]> = {
   "Trip times": [12, 4, "start"], Pricing: [-12, 4, "end"], Forecasting: [12, 0, "start"], "Lifetime value": [12, 8, "start"],
   Upsell: [-12, 4, "end"], Marketing: [0, -12, "middle"],
