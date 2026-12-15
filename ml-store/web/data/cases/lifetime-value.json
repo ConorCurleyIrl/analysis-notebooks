@@ -9110,5 +9110,1043 @@
     "Maintain"
    ]
   }
+ },
+ "lab": {
+  "kind": "lifetime-value",
+  "features": [
+   "age",
+   "state",
+   "metro",
+   "membership",
+   "hospital_tier",
+   "extras_tier",
+   "excess",
+   "tenure_years",
+   "lhc_loading_pct",
+   "rebate_tier",
+   "channel",
+   "payment_frequency",
+   "premium_monthly",
+   "net_premium_monthly",
+   "price_increase_pct",
+   "hospital_admissions_12m",
+   "hospital_benefits_12m",
+   "extras_claims_12m",
+   "extras_benefits_12m",
+   "app_registered",
+   "app_logins_90d",
+   "complaints_12m",
+   "nps",
+   "life_event_12m"
+  ],
+  "n_all": 60000,
+  "n_train": 45000,
+  "n_test": 15000,
+  "n_cat": 8,
+  "base_rate": 0.0834,
+  "cands": {
+   "Base rate (DummyClassifier)": {
+    "auc": 0.5,
+    "auc_sd": 0.0,
+    "ap": 0.0834,
+    "ap_sd": 0.0
+   },
+   "Logistic regression": {
+    "auc": 0.7135,
+    "auc_sd": 0.0042,
+    "ap": 0.1991,
+    "ap_sd": 0.0032
+   },
+   "Gradient boosting, tuned": {
+    "auc": 0.7179,
+    "auc_sd": 0.0012,
+    "ap": 0.2041,
+    "ap_sd": 0.0011
+   }
+  },
+  "names": {
+   "dummy": "Base rate (DummyClassifier)",
+   "lr": "Logistic regression",
+   "hgb": "Gradient boosting, tuned"
+  },
+  "search": [
+   {
+    "Rank": "1",
+    "min samples leaf": "50",
+    "max leaf nodes": "15",
+    "learning rate": "0.03",
+    "l2 regularization": "5.0",
+    "CV score": "0.718 ± 0.001",
+    "Fit time": "1.8 s"
+   },
+   {
+    "Rank": "2",
+    "min samples leaf": "100",
+    "max leaf nodes": "15",
+    "learning rate": "0.1",
+    "l2 regularization": "5.0",
+    "CV score": "0.716 ± 0.002",
+    "Fit time": "0.6 s"
+   },
+   {
+    "Rank": "3",
+    "min samples leaf": "20",
+    "max leaf nodes": "15",
+    "learning rate": "0.03",
+    "l2 regularization": "1.0",
+    "CV score": "0.716 ± 0.002",
+    "Fit time": "1.2 s"
+   },
+   {
+    "Rank": "4",
+    "min samples leaf": "20",
+    "max leaf nodes": "31",
+    "learning rate": "0.03",
+    "l2 regularization": "1.0",
+    "CV score": "0.712 ± 0.001",
+    "Fit time": "1.3 s"
+   },
+   {
+    "Rank": "5",
+    "min samples leaf": "50",
+    "max leaf nodes": "31",
+    "learning rate": "0.05",
+    "l2 regularization": "0.0",
+    "CV score": "0.711 ± 0.002",
+    "Fit time": "1.2 s"
+   },
+   {
+    "Rank": "6",
+    "min samples leaf": "50",
+    "max leaf nodes": "63",
+    "learning rate": "0.03",
+    "l2 regularization": "5.0",
+    "CV score": "0.710 ± 0.002",
+    "Fit time": "1.9 s"
+   },
+   {
+    "Rank": "7",
+    "min samples leaf": "50",
+    "max leaf nodes": "31",
+    "learning rate": "0.1",
+    "l2 regularization": "0.0",
+    "CV score": "0.709 ± 0.002",
+    "Fit time": "0.5 s"
+   },
+   {
+    "Rank": "8",
+    "min samples leaf": "100",
+    "max leaf nodes": "63",
+    "learning rate": "0.05",
+    "l2 regularization": "5.0",
+    "CV score": "0.709 ± 0.002",
+    "Fit time": "1.3 s"
+   }
+  ],
+  "n_configs": 8,
+  "mi": [
+   {
+    "feature": "age",
+    "mi": 0.01017
+   },
+   {
+    "feature": "tenure_years",
+    "mi": 0.00792
+   },
+   {
+    "feature": "metro",
+    "mi": 0.00483
+   },
+   {
+    "feature": "hospital_benefits_12m",
+    "mi": 0.0042
+   },
+   {
+    "feature": "channel",
+    "mi": 0.00374
+   },
+   {
+    "feature": "extras_claims_12m",
+    "mi": 0.0029
+   },
+   {
+    "feature": "premium_monthly",
+    "mi": 0.0022
+   },
+   {
+    "feature": "complaints_12m",
+    "mi": 0.00194
+   },
+   {
+    "feature": "lhc_loading_pct",
+    "mi": 0.00161
+   },
+   {
+    "feature": "excess",
+    "mi": 0.00131
+   },
+   {
+    "feature": "life_event_12m",
+    "mi": 0.00116
+   },
+   {
+    "feature": "extras_tier",
+    "mi": 0.00101
+   },
+   {
+    "feature": "membership",
+    "mi": 0.00071
+   },
+   {
+    "feature": "hospital_tier",
+    "mi": 0.00066
+   },
+   {
+    "feature": "payment_frequency",
+    "mi": 0.00064
+   },
+   {
+    "feature": "nps",
+    "mi": 0.00036
+   },
+   {
+    "feature": "rebate_tier",
+    "mi": 0.00029
+   },
+   {
+    "feature": "state",
+    "mi": 0.00023
+   },
+   {
+    "feature": "net_premium_monthly",
+    "mi": 0.0002
+   },
+   {
+    "feature": "price_increase_pct",
+    "mi": 0.0
+   },
+   {
+    "feature": "hospital_admissions_12m",
+    "mi": 0.0
+   },
+   {
+    "feature": "extras_benefits_12m",
+    "mi": 0.0
+   },
+   {
+    "feature": "app_registered",
+    "mi": 0.0
+   },
+   {
+    "feature": "app_logins_90d",
+    "mi": 0.0
+   }
+  ],
+  "built": [
+   {
+    "input": "state",
+    "out": 8,
+    "step": "OneHotEncoder",
+    "missing": 0.0
+   },
+   {
+    "input": "life_event_12m",
+    "out": 6,
+    "step": "OneHotEncoder",
+    "missing": 0.0
+   },
+   {
+    "input": "hospital_tier",
+    "out": 5,
+    "step": "OneHotEncoder",
+    "missing": 0.0
+   },
+   {
+    "input": "channel",
+    "out": 5,
+    "step": "OneHotEncoder",
+    "missing": 0.0
+   },
+   {
+    "input": "membership",
+    "out": 4,
+    "step": "OneHotEncoder",
+    "missing": 0.0
+   },
+   {
+    "input": "extras_tier",
+    "out": 4,
+    "step": "OneHotEncoder",
+    "missing": 0.0
+   },
+   {
+    "input": "rebate_tier",
+    "out": 4,
+    "step": "OneHotEncoder",
+    "missing": 0.0
+   },
+   {
+    "input": "payment_frequency",
+    "out": 3,
+    "step": "OneHotEncoder",
+    "missing": 0.0
+   },
+   {
+    "input": "age",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "metro",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "excess",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "tenure_years",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "lhc_loading_pct",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "premium_monthly",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "net_premium_monthly",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "price_increase_pct",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "hospital_admissions_12m",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "hospital_benefits_12m",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "extras_claims_12m",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "extras_benefits_12m",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "app_registered",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "app_logins_90d",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "complaints_12m",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.0
+   },
+   {
+    "input": "nps",
+    "out": 1,
+    "step": "SimpleImputer → StandardScaler",
+    "missing": 0.6009
+   }
+  ],
+  "n_out": 55,
+  "auc": {
+   "Gradient boosting": 0.7222,
+   "Logistic regression": 0.714
+  },
+  "brier": {
+   "Gradient boosting": 0.0719,
+   "Logistic regression": 0.072
+  },
+  "r2": 0.734,
+  "r2_rule": -0.0032,
+  "cover": 0.7797,
+  "mae": 3776,
+  "mae_rule": 7585,
+  "imp_value": [
+   {
+    "feature": "hospital_benefits_12m",
+    "imp": 0.94878
+   },
+   {
+    "feature": "age",
+    "imp": 0.06436
+   },
+   {
+    "feature": "premium_monthly",
+    "imp": 0.04903
+   },
+   {
+    "feature": "hospital_admissions_12m",
+    "imp": 0.02353
+   },
+   {
+    "feature": "net_premium_monthly",
+    "imp": 0.00782
+   },
+   {
+    "feature": "nps",
+    "imp": 0.00554
+   },
+   {
+    "feature": "extras_benefits_12m",
+    "imp": 0.00363
+   },
+   {
+    "feature": "lhc_loading_pct",
+    "imp": 0.00306
+   },
+   {
+    "feature": "app_logins_90d",
+    "imp": 0.00254
+   },
+   {
+    "feature": "extras_claims_12m",
+    "imp": 0.00118
+   },
+   {
+    "feature": "hospital_tier",
+    "imp": 0.00117
+   },
+   {
+    "feature": "metro",
+    "imp": 0.00074
+   },
+   {
+    "feature": "excess",
+    "imp": 0.00068
+   },
+   {
+    "feature": "channel",
+    "imp": 0.00034
+   },
+   {
+    "feature": "payment_frequency",
+    "imp": 0.00034
+   },
+   {
+    "feature": "state",
+    "imp": 0.0003
+   },
+   {
+    "feature": "life_event_12m",
+    "imp": 3e-05
+   },
+   {
+    "feature": "membership",
+    "imp": -3e-05
+   },
+   {
+    "feature": "extras_tier",
+    "imp": -3e-05
+   },
+   {
+    "feature": "app_registered",
+    "imp": -0.0001
+   },
+   {
+    "feature": "rebate_tier",
+    "imp": -0.00013
+   },
+   {
+    "feature": "complaints_12m",
+    "imp": -0.00165
+   },
+   {
+    "feature": "tenure_years",
+    "imp": -0.00228
+   },
+   {
+    "feature": "price_increase_pct",
+    "imp": -0.00538
+   }
+  ],
+  "imp_lapse": [
+   {
+    "feature": "age",
+    "imp": 0.07268
+   },
+   {
+    "feature": "tenure_years",
+    "imp": 0.02859
+   },
+   {
+    "feature": "channel",
+    "imp": 0.02094
+   },
+   {
+    "feature": "nps",
+    "imp": 0.02077
+   },
+   {
+    "feature": "price_increase_pct",
+    "imp": 0.01246
+   },
+   {
+    "feature": "app_logins_90d",
+    "imp": 0.00879
+   },
+   {
+    "feature": "complaints_12m",
+    "imp": 0.00823
+   },
+   {
+    "feature": "life_event_12m",
+    "imp": 0.00579
+   },
+   {
+    "feature": "hospital_benefits_12m",
+    "imp": 0.00393
+   },
+   {
+    "feature": "app_registered",
+    "imp": 0.0031
+   },
+   {
+    "feature": "payment_frequency",
+    "imp": 0.00165
+   },
+   {
+    "feature": "hospital_admissions_12m",
+    "imp": 0.001
+   },
+   {
+    "feature": "state",
+    "imp": 0.00056
+   },
+   {
+    "feature": "lhc_loading_pct",
+    "imp": 0.00021
+   },
+   {
+    "feature": "membership",
+    "imp": 0.0002
+   },
+   {
+    "feature": "excess",
+    "imp": 8e-05
+   },
+   {
+    "feature": "premium_monthly",
+    "imp": 0.0
+   },
+   {
+    "feature": "metro",
+    "imp": -5e-05
+   },
+   {
+    "feature": "hospital_tier",
+    "imp": -5e-05
+   },
+   {
+    "feature": "extras_claims_12m",
+    "imp": -6e-05
+   },
+   {
+    "feature": "rebate_tier",
+    "imp": -0.00014
+   },
+   {
+    "feature": "extras_benefits_12m",
+    "imp": -0.00042
+   },
+   {
+    "feature": "net_premium_monthly",
+    "imp": -0.00066
+   },
+   {
+    "feature": "extras_tier",
+    "imp": -0.00088
+   }
+  ],
+  "v_thr": 3346,
+  "r_thr": 0.16677,
+  "margin": 0.04336,
+  "quadrants": [
+   {
+    "name": "Protect",
+    "action": "valuable and at risk: a retention call or a cover review",
+    "colour": "#e8483c"
+   },
+   {
+    "name": "Reward",
+    "action": "valuable and settled: loyalty benefits, not discounts",
+    "colour": "#3a7bd5"
+   },
+   {
+    "name": "Watch",
+    "action": "at risk but low margin: low-cost digital nudges",
+    "colour": "#f08a2c"
+   },
+   {
+    "name": "Maintain",
+    "action": "settled, low margin: business as usual",
+    "colour": "#9aa08c"
+   }
+  ],
+  "grid": {
+   "axes": {
+    "age": [
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85
+    ],
+    "tenure": [
+     1,
+     6,
+     15
+    ],
+    "rise": [
+     0.0,
+     3.7,
+     8.0
+    ],
+    "extras": [
+     0,
+     8,
+     25
+    ],
+    "adm": [
+     0,
+     2
+    ],
+    "compl": [
+     0,
+     2
+    ],
+    "tier": [
+     "Gold",
+     "Silver",
+     "Bronze",
+     "Basic",
+     "None"
+    ],
+    "memb": [
+     "Single",
+     "Couple",
+     "Family",
+     "Single parent"
+    ],
+    "channel": [
+     "Comparison site",
+     "Contact centre",
+     "Corporate",
+     "Online",
+     "Retail store"
+    ]
+   },
+   "rules": {
+    "Gold|Single": 490,
+    "Gold|Couple": 914,
+    "Gold|Family": 993,
+    "Gold|Single parent": 1042,
+    "Silver|Single": 485,
+    "Silver|Couple": 722,
+    "Silver|Family": 1076,
+    "Silver|Single parent": 690,
+    "Bronze|Single": 294,
+    "Bronze|Couple": 482,
+    "Bronze|Family": 635,
+    "Bronze|Single parent": 620,
+    "Basic|Single": 221,
+    "Basic|Couple": 303,
+    "Basic|Family": 531,
+    "Basic|Single parent": 370,
+    "None|Single": 68,
+    "None|Couple": 70,
+    "None|Family": 225,
+    "None|Single parent": 62
+   },
+   "secs": 31.87,
+   "rows": 734400,
+   "defaults": {
+    "age": 52,
+    "tenure": 6,
+    "rise": 3.7,
+    "extras": 8,
+    "adm": 0,
+    "compl": 0,
+    "tier": 0,
+    "memb": 1,
+    "channel": 3
+   }
+  },
+  "deploy": {
+   "size_mb": 0.89,
+   "load_ms": 530,
+   "latency_ms": 42.7,
+   "rows_s": 58700,
+   "sk_version": "1.10.0",
+   "card": [
+    [
+     "Purpose",
+     "Rank members by risk of lapsing in the next 12 months, for retention"
+    ],
+    [
+     "Model",
+     "HistGradientBoostingClassifier on raw categories, tuned with RandomizedSearchCV"
+    ],
+    [
+     "Output",
+     "Probability of lapse; pairs with the three-year value model for the value-risk grid"
+    ],
+    [
+     "Trained on",
+     "45,000 synthetic members at 30 June 2025"
+    ],
+    [
+     "Performance",
+     "Held-out ROC AUC 0.722 vs 0.714 for logistic; Brier 0.0719"
+    ],
+    [
+     "Limits",
+     "Synthetic data; scores are for prioritising contact, not for pricing or eligibility"
+    ],
+    [
+     "Retrain",
+     "Each renewal cycle, or when price rises or the channel mix move the inputs"
+    ]
+   ],
+   "sim_label": "a 3-point bigger price rise and half the app logins",
+   "contract": [
+    {
+     "Feature": "age",
+     "Type": "integer",
+     "Accepted values (from training)": "18 to 85",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "state",
+     "Type": "category",
+     "Accepted values (from training)": "8 known values, e.g. NSW, VIC, QLD",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "metro",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "membership",
+     "Type": "category",
+     "Accepted values (from training)": "4 known values, e.g. Single, Couple, Family",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "hospital_tier",
+     "Type": "category",
+     "Accepted values (from training)": "5 known values, e.g. Gold, Silver, Bronze",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "extras_tier",
+     "Type": "category",
+     "Accepted values (from training)": "4 known values, e.g. Mid, Top, Basic",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "excess",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 750",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "tenure_years",
+     "Type": "number",
+     "Accepted values (from training)": "0 to 52.3",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "lhc_loading_pct",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 70",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "rebate_tier",
+     "Type": "category",
+     "Accepted values (from training)": "4 known values, e.g. Base, Tier 1, Tier 2",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "channel",
+     "Type": "category",
+     "Accepted values (from training)": "5 known values, e.g. Online, Contact centre, Comparison site",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "payment_frequency",
+     "Type": "category",
+     "Accepted values (from training)": "3 known values, e.g. Monthly, Annual, Quarterly",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "premium_monthly",
+     "Type": "number",
+     "Accepted values (from training)": "19.63 to 1,083",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "net_premium_monthly",
+     "Type": "number",
+     "Accepted values (from training)": "14.36 to 1,083",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "price_increase_pct",
+     "Type": "number",
+     "Accepted values (from training)": "0.7 to 7",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "hospital_admissions_12m",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 9",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "hospital_benefits_12m",
+     "Type": "number",
+     "Accepted values (from training)": "0 to 2.814e+05",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "extras_claims_12m",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 140",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "extras_benefits_12m",
+     "Type": "number",
+     "Accepted values (from training)": "0 to 1.008e+04",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "app_registered",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 1",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "app_logins_90d",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 56",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "complaints_12m",
+     "Type": "integer",
+     "Accepted values (from training)": "0 to 4",
+     "Missing": "0.0%"
+    },
+    {
+     "Feature": "nps",
+     "Type": "number",
+     "Accepted values (from training)": "0 to 10",
+     "Missing": "60.1%"
+    },
+    {
+     "Feature": "life_event_12m",
+     "Type": "category",
+     "Accepted values (from training)": "6 known values, e.g. None, Moved state, New partner",
+     "Missing": "0.0%"
+    }
+   ],
+   "serving": "# serve.py: load once at start-up, validate every request, score\nimport joblib\nimport pandas as pd\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\nartefact = joblib.load(\"lifetime-value-sklearn-1.10.0.joblib\")   # trained offline; pin scikit-learn==1.10.0\napp = FastAPI()\n\nclass Row(BaseModel):                       # the input contract, enforced by pydantic\n    age: int\n    state: str\n    metro: int\n    membership: str\n    hospital_tier: str\n    extras_tier: str\n    excess: int\n    tenure_years: float\n    lhc_loading_pct: int\n    rebate_tier: str\n    channel: str\n    payment_frequency: str\n    premium_monthly: float\n    net_premium_monthly: float\n    price_increase_pct: float\n    hospital_admissions_12m: int\n    hospital_benefits_12m: float\n    extras_claims_12m: int\n    extras_benefits_12m: float\n    app_registered: int\n    app_logins_90d: int\n    complaints_12m: int\n    nps: float | None = None\n    life_event_12m: str\n\n@app.post(\"/score\")\ndef score(rows: list[Row]) -> list[float]:\n    X = pd.DataFrame([r.model_dump() for r in rows])\n    return artefact['lapse'].predict_proba(X)[:, 1].tolist()"
+  },
+  "walk": {
+   "steps": [
+    [
+     "Frame it",
+     "Two outcomes measured after the 30 June 2025 snapshot: did the member lapse within 12 months, and what was their margin over three years (premium less claims and expenses, discounted at 7% a year). No feature is measured after the snapshot."
+    ],
+    [
+     "Raw categories",
+     "<code>HistGradientBoostingClassifier</code> and <code>Regressor</code> with <code>categorical_features='from_dtype'</code> take cover tier, channel and state as pandas categories, with no encoding step."
+    ],
+    [
+     "Baselines",
+     "Lapse: <code>LogisticRegression</code> on <code>OneHotEncoder</code> categories, with <code>SimpleImputer</code> for members who skipped the NPS survey. Value: finance's rule of thumb, premium × 36 months × the portfolio margin."
+    ],
+    [
+     "A range for value",
+     "Quantile models at 0.1 and 0.9 around the mean model. One hospital stay can wipe out years of margin, so a single number misleads."
+    ],
+    [
+     "Explain and act",
+     "<code>permutation_importance</code> on held-out members shows what drives each model; the value-risk grid turns two scores into four actions."
+    ]
+   ],
+   "code": "lapse = HistGradientBoostingClassifier(categorical_features=\"from_dtype\")\nlapse.fit(X_train, lapsed_train)\n\nbaseline = make_pipeline(\n    make_column_transformer(\n        (OneHotEncoder(handle_unknown=\"ignore\"), make_column_selector(dtype_include=\"category\")),\n        (make_pipeline(SimpleImputer(), StandardScaler()), make_column_selector(dtype_exclude=\"category\"))),\n    LogisticRegression(max_iter=3000)).fit(X_train, lapsed_train)\n\nvalue = {q: HistGradientBoostingRegressor(loss=\"quantile\", quantile=q,\n                                          categorical_features=\"from_dtype\").fit(X_train, clv_train)\n         for q in (0.1, 0.9)}\nvalue[\"mean\"] = HistGradientBoostingRegressor(categorical_features=\"from_dtype\").fit(X_train, clv_train)\n\npermutation_importance(value[\"mean\"], X_test, clv_test, scoring=\"r2\", n_repeats=5)",
+   "tools": [
+    [
+     "sklearn.ensemble.HistGradientBoostingRegressor",
+     "HistGradientBoostingRegressor(loss='quantile')"
+    ],
+    [
+     "sklearn.ensemble.HistGradientBoostingClassifier",
+     "HistGradientBoostingClassifier"
+    ],
+    [
+     "sklearn.inspection.permutation_importance",
+     "permutation_importance"
+    ],
+    [
+     "sklearn.linear_model.LogisticRegression",
+     "LogisticRegression"
+    ],
+    [
+     "sklearn.preprocessing.OneHotEncoder",
+     "OneHotEncoder"
+    ],
+    [
+     "sklearn.impute.SimpleImputer",
+     "SimpleImputer"
+    ],
+    [
+     "sklearn.compose.make_column_selector",
+     "make_column_selector"
+    ],
+    [
+     "sklearn.model_selection.RandomizedSearchCV",
+     "RandomizedSearchCV"
+    ],
+    [
+     "sklearn.model_selection.StratifiedKFold",
+     "StratifiedKFold"
+    ],
+    [
+     "sklearn.dummy.DummyClassifier",
+     "DummyClassifier"
+    ],
+    [
+     "sklearn.feature_selection.mutual_info_classif",
+     "mutual_info_classif"
+    ],
+    [
+     "sklearn.calibration.calibration_curve",
+     "calibration_curve"
+    ],
+    [
+     "sklearn.metrics.brier_score_loss",
+     "brier_score_loss"
+    ],
+    [
+     "sklearn.metrics.r2_score",
+     "r2_score"
+    ]
+   ],
+   "try_this": [
+    "Drag <b>age</b> from 35 to 75 on a Gold couple: same premium, but three-year value falls below zero as expected claims rise. That is community rating.",
+    "Set <b>joined through</b> to Comparison site and the <b>price increase</b> to 6%: lapse risk climbs and the member moves right on the grid.",
+    "Add one <b>complaint</b> to a valuable member: they move into the Protect corner."
+   ]
+  }
  }
 }

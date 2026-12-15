@@ -210,3 +210,9 @@ details summary { cursor: pointer; font-weight: 600; margin-top: .8rem; }
 .step span { color: var(--moss); }
 .step-n { flex: 0 0 26px; height: 26px; border-radius: 7px; background: var(--cone); color: white; border: 2px solid var(--outline);
   display: flex; align-items: center; justify-content: center; font-family: var(--pixel); font-weight: 700; font-size: 13px; }
+.pipe { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .3rem 0 .5rem; }
+.pipe-box { border: 2px solid var(--outline); border-radius: 9px; background: var(--paper); padding: .45rem .7rem;
+  font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 600; box-shadow: 2px 2px 0 var(--shadow); }
+.pipe-row { display: flex; gap: .6rem; font-weight: 400; margin-top: .3rem; padding-top: .3rem; border-top: 1px dashed var(--reed); }
+.pipe-row span { color: var(--grey); min-width: 5.5rem; }
+.pipe-arrow { font-size: 20px; color: var(--cone); font-weight: 700; }

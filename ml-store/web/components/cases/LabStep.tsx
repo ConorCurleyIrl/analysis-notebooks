@@ -10,6 +10,7 @@ const loading = () => <Pending height={420} />;
 const LABS: Record<string, Lab> = {
   upsell: dynamic(() => import("./upsell/Lab"), { ssr: false, loading }),
   marketing: dynamic(() => import("./marketing/Lab"), { ssr: false, loading }),
+  "lifetime-value": dynamic(() => import("./lifetime-value/Lab"), { ssr: false, loading }),
 };
 
 export default function LabStep({ slug, step }: { slug: string; step: string }) {

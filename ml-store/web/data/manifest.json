@@ -1,9 +1,19 @@
 {
  "files": [
   {
+   "name": "grid/lifetime-value.parquet",
+   "url": "/data/grid/lifetime-value.parquet?v=93c36e968a",
+   "bytes": 4794922
+  },
+  {
    "name": "grid/upsell.parquet",
    "url": "/data/grid/upsell.parquet?v=90f6ff49fc",
    "bytes": 1891716
+  },
+  {
+   "name": "model/lifetime-value/scores.parquet",
+   "url": "/data/model/lifetime-value/scores.parquet?v=3319197b21",
+   "bytes": 1825320
   },
   {
    "name": "model/marketing/daily.parquet",

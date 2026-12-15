@@ -290,6 +290,101 @@ def lab_marketing(D) -> dict:
         test_start="2026-03-02", test_end="2026-04-26", deploy=deploy, walk=walk("Marketing"))
 
 
+LV_GRID = dict(  # Predict snaps each control to these values; age is the chart's x axis, so every age is scored
+    age=list(range(18, 86)), tenure=[1, 6, 15], rise=[0.0, 3.7, 8.0], extras=[0, 8, 25], adm=[0, 2], compl=[0, 2])
+
+
+def lab_lifetime_value(D) -> dict:
+    M, d, tr, te = D["M"], D["d"], D["tr"], D["te"]
+    F = app.H_FEATS
+    lapse, lapse_lr, value = M["lapse"], M["lapse_lr"], M["value"]
+
+    def sim(X):  # the Deploy step's simulated drift, as app.tab_clv defines it
+        return X.assign(price_increase_pct=X["price_increase_pct"] + 3, app_logins_90d=(X["app_logins_90d"] / 2).round())
+
+    # Every member scored by all five models, with the split, for Evaluate, Act, Deploy and the fairness check
+    X = d[F]
+    p_sim = pd.Series(lapse.predict_proba(sim(te[F]))[:, 1], index=te.index).reindex(d.index)
+    write_parquet("model/lifetime-value/scores.parquet", pd.DataFrame({
+        "member_id": d["member_id"].to_numpy(), "split": np.where(d.index.isin(te.index), "test", "train"),
+        "p": lapse.predict_proba(X)[:, 1].astype("float32"), "p_lr": lapse_lr.predict_proba(X)[:, 1].astype("float32"),
+        "v": value["mean"].predict(X).astype("float32"), "v10": value[0.1].predict(X).astype("float32"),
+        "v90": value[0.9].predict(X).astype("float32"), "p_sim": p_sim.astype("float32").to_numpy()}))
+
+    # Predict: one real member per cover and membership (the one closest to age 52), varied over the control grid,
+    # as app.clv_member does for the member the controls describe
+    G = LV_GRID
+    tiers, membs, chans = ["Gold", "Silver", "Bronze", "Basic", "None"], ["Single", "Couple", "Family", "Single parent"], \
+        list(d["channel"].cat.categories)
+    bases, rules = [], {}
+    for t, m in itertools.product(tiers, membs):
+        pool = d[(d["hospital_tier"] == t) & (d["membership"] == m)]
+        row = pool.iloc[[int(np.argmin(np.abs(pool["age"].to_numpy() - 52)))]][F]
+        bases.append(row)
+        rules[f"{t}|{m}"] = r(float(row["premium_monthly"].iloc[0]) * 36 * D["margin"])
+    keys = pd.DataFrame(list(itertools.product(range(len(tiers)), range(len(membs)), range(len(chans)), G["tenure"],
+                                               G["rise"], G["extras"], G["adm"], G["compl"], G["age"])),
+                        columns=["tier", "memb", "channel", "tenure", "rise", "extras", "adm", "compl", "age"])
+    Xg = pd.concat(bases, ignore_index=True).iloc[keys["tier"] * len(membs) + keys["memb"]].reset_index(drop=True)
+    for c in F:
+        if isinstance(d[c].dtype, pd.CategoricalDtype):
+            Xg[c] = pd.Categorical(Xg[c].astype(str), categories=d[c].cat.categories)
+    Xg["channel"] = pd.Categorical.from_codes(keys["channel"], categories=d["channel"].cat.categories)
+    Xg["life_event_12m"] = pd.Categorical(["None"] * len(Xg), categories=d["life_event_12m"].cat.categories)
+    Xg = Xg.assign(age=keys["age"], tenure_years=np.minimum(keys["tenure"], keys["age"] - 18),
+                   price_increase_pct=keys["rise"], extras_claims_12m=keys["extras"],
+                   extras_benefits_12m=keys["extras"] * D["per_extra"], hospital_admissions_12m=keys["adm"],
+                   hospital_benefits_12m=keys["adm"] * D["per_adm"], complaints_12m=keys["compl"], nps=np.nan)
+    t0 = time.perf_counter()
+    out = dict(v=value["mean"].predict(Xg), v10=value[0.1].predict(Xg), v90=value[0.9].predict(Xg),
+               p=lapse.predict_proba(Xg)[:, 1], p_lr=lapse_lr.predict_proba(Xg)[:, 1])
+    grid_secs = time.perf_counter() - t0
+    grid = keys.assign(rise=(keys["rise"] * 10).round()).astype("int16").assign(
+        **{k: np.round(out[k] / 10).astype("int16") for k in ("v", "v10", "v90")},  # A$10 units
+        **{k: np.round(out[k] * 10000).astype("uint16") for k in ("p", "p_lr")})
+    per_group = len(G["age"]) * 3 * 3 * 3 * 2 * 2
+    write_parquet("grid/lifetime-value.parquet", grid, row_group_size=per_group)
+
+    # Features: the screen and what the baseline pipeline builds
+    names = lapse_lr[0].get_feature_names_out()
+    counts = {c: int(sum(n.split("__", 1)[1] == c or n.split("__", 1)[1].startswith(c + "_") for n in names)) for c in F}
+    built = [dict(input=c, out=counts[c],
+                  step="OneHotEncoder" if isinstance(d[c].dtype, pd.CategoricalDtype) else "SimpleImputer → StandardScaler",
+                  missing=r(d[c].isna().mean(), 4)) for c in sorted(F, key=lambda c: -counts[c])]
+    cands = {k: dict(auc=r(v[0].mean(), 4), auc_sd=r(v[0].std(), 4), ap=r(v[1].mean(), 4), ap_sd=r(v[1].std(), 4))
+             for k, v in M["cands"].items()}
+    y = te["clv_3y"].to_numpy()
+    deploy = deploy_info(
+        "lifetime-value", lambda X: lapse.predict_proba(X[F])[:, 1], tr[F], te[F],
+        [("Purpose", "Rank members by risk of lapsing in the next 12 months, for retention"),
+         ("Model", "HistGradientBoostingClassifier on raw categories, tuned with RandomizedSearchCV"),
+         ("Output", "Probability of lapse; pairs with the three-year value model for the value-risk grid"),
+         ("Trained on", f"{len(tr):,} synthetic members at 30 June 2025"),
+         ("Performance", f"Held-out ROC AUC {D['auc']['Gradient boosting']:.3f} vs "
+                         f"{D['auc']['Logistic regression']:.3f} for logistic; Brier {D['brier']['Gradient boosting']:.4f}"),
+         ("Limits", "Synthetic data; scores are for prioritising contact, not for pricing or eligibility"),
+         ("Retrain", "Each renewal cycle, or when price rises or the channel mix move the inputs")],
+        "a 3-point bigger price rise and half the app logins", "artefact['lapse'].predict_proba(X)[:, 1]")
+    return dict(
+        kind="lifetime-value", features=F, n_all=len(d), n_train=len(tr), n_test=len(te),
+        n_cat=int(len(d[F].select_dtypes("category").columns)), base_rate=r(D["base_rate"], 4),
+        cands=cands, names=dict(dummy=app.LV_DUMMY, lr=app.LV_LR, hgb=app.LV_HGB),
+        search=M["search"].to_dict("records"), n_configs=int(M["n_configs"]),
+        mi=sorted([dict(feature=c, mi=r(v, 5)) for c, v in zip(F, M["mi"])], key=lambda x: -x["mi"]),
+        built=built, n_out=len(names),
+        auc={k: r(v, 4) for k, v in D["auc"].items()}, brier={k: r(v, 5) for k, v in D["brier"].items()},
+        r2=r(D["r2"], 4), r2_rule=r(D["r2_rule"], 4), cover=r(D["cover"], 4),
+        mae=r(np.mean(np.abs(y - D["v"]["mean"]))), mae_rule=r(np.mean(np.abs(y - te["premium_monthly"] * 36 * D["margin"]))),
+        imp_value=sorted([dict(feature=c, imp=r(v, 5)) for c, v in zip(F, M["imp_value"])], key=lambda x: -x["imp"]),
+        imp_lapse=sorted([dict(feature=c, imp=r(v, 5)) for c, v in zip(F, M["imp_lapse"])], key=lambda x: -x["imp"]),
+        v_thr=r(D["v_thr"]), r_thr=r(D["r_thr"], 5), margin=r(D["margin"], 5),
+        quadrants=[dict(name=n, action=a, colour=c) for n, a, c in app.QUADRANTS.values()],
+        grid=dict(axes=dict(G, tier=tiers, memb=membs, channel=chans), rules=rules, secs=r(grid_secs, 2), rows=len(grid),
+                  defaults=dict(age=52, tenure=6, rise=3.7, extras=8, adm=0, compl=0, tier=0, memb=1,
+                                channel=chans.index("Online"))),
+        deploy=deploy, walk=walk("Lifetime value"))
+
+
 # --------------------------------------------------------------------------
 # The Act step of each case: what the page draws, and what its controls need
 # --------------------------------------------------------------------------
@@ -409,7 +504,7 @@ def act_forecasting(D) -> dict:
 
 CASES = {  # name: (train or load, value at stake, Act data, practitioner lab or None while not yet ported)
     "Upsell": (app.fit_upsell, app.up_value, act_upsell, lab_upsell),
-    "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value, None),
+    "Lifetime value": (app.fit_clv, app.lv_value, act_lifetime_value, lab_lifetime_value),
     "Pricing": (app.fit_pricing, app.pr_value, act_pricing, None),
     "Marketing": (app.fit_incrementality, app.in_value, act_incrementality, lab_marketing),
     "Forecasting": (app.fit_forecast, app.fc_value, act_forecasting, None),
